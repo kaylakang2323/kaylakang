@@ -1173,7 +1173,7 @@ YOR={
     elBar.style.width='0%';
     $('#joy').style.display='none';$('#hint').style.opacity=0;
     hsLayer.style.display='none';standBtn.style.display='none';
-    closeSheet();
+    closeSheet();resetScroll();
     if(soundOn)bowl();
     this.speak(st.a);
     toast('선생님과 하윤이의 시연이 시작돼요. 자막을 따라 천천히 움직여 보세요.');
@@ -2319,10 +2319,13 @@ function openSheet(id){
   if(id==='shBreath')breathOpen();
   setTimeout(()=>{const f=$('#'+id).querySelector('[data-close]');f&&f.focus();},60);
 }
+function resetScroll(){try{const a=document.querySelector('.app');if(a)a.scrollTop=0;window.scrollTo(0,0);}catch(e){}}
 function closeSheet(){
   if(!openId)return;$('#'+openId).classList.remove('on');back.classList.remove('on');
   if(openId==='shMonk'&&abortC){abortC.abort();}
-  openId=null;lastFocus&&lastFocus.focus&&lastFocus.focus();
+  openId=null;
+  try{lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true});}catch(e){lastFocus&&lastFocus.focus&&lastFocus.focus();}
+  resetScroll();
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheet));
 back.addEventListener('click',closeSheet);
