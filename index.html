@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
-<title>Kayla’s world</title>
+<title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
 <style>
@@ -113,22 +113,58 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .app{position:fixed;left:0;top:0;right:0;bottom:0;height:auto}
 .joy{bottom:max(26px,calc(env(safe-area-inset-bottom,0px) + 16px))}
 @media (orientation:landscape) and (max-height:560px){.joy{bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px))}}
+/* ---------- 요가 루틴: 루틴 카드 + 하단 자막 바 ---------- */
+.yogaList{display:grid;gap:10px}
+.ycard{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"emoji name" ". sub" ". desc";gap:2px 12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer;min-height:48px}
+.ycard:active,.ycard:focus-visible{border-color:var(--gold);outline:none}
+.ycard .ye{grid-area:emoji;font-size:22px;line-height:1.25}
+.ycard .yn{grid-area:name;font:700 16px/1.4 var(--f-display)}
+.ycard .ys2{grid-area:sub;font-size:11.5px;letter-spacing:.04em;color:var(--gold)}
+.ycard .yd{grid-area:desc;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:3px}
+.ysub{position:absolute;left:0;right:0;bottom:0;z-index:9;padding:0 max(14px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+.ysub[hidden]{display:none}
+.ysPanel{max-width:760px;margin:0 auto;background:linear-gradient(180deg,rgba(26,22,42,.93),rgba(15,12,26,.97));border:1px solid rgba(233,185,92,.3);border-radius:16px;padding:12px 14px 10px;box-shadow:0 12px 34px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ysTop{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;letter-spacing:.08em;color:var(--gold)}
+.ysTop span:last-child{color:var(--muted);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.ysName{font:700 19px/1.35 var(--f-display);margin-top:3px;color:#fff}
+.ysLine{font:400 14px/1.55 var(--f-body);color:#efe8dc;min-height:44px;margin-top:2px;text-wrap:pretty}
+.ysMeta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.ysMeta span:first-child{color:#dcc79c;flex:none}
+.ysMeta #ysGuide{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8f87a4;font-size:11.5px}
+.ysMeta #ysTime{flex:none;margin-left:auto;color:#efe8dc}
+.ysBar{height:3px;border-radius:2px;background:rgba(239,232,220,.16);overflow:hidden;margin-top:8px}
+.ysBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e9b95c,#c5503f)}
+.ysBtns{display:flex;gap:8px;margin-top:10px}
+.ysb{flex:1;min-height:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:rgba(38,33,66,.9);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+.ysb.on{border-color:var(--gold);color:var(--gold)}
+.ysb.ghost{flex:.72;color:var(--muted)}
+@media (max-height:520px){.ysLine{min-height:0;font-size:13px}.ysName{font-size:17px}}
 </style>
 
 <div class="app" id="app">
   <header class="top gut">
-    <div class="place" id="pName">Kayla’s world</div>
+    <div class="place" id="pName">마음쉼터</div>
     <div style="display:flex;gap:8px"><button class="snd" id="menuBtn" aria-haspopup="dialog">이동</button><button class="snd" id="sndBtn" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       <span id="sndTxt">소리 켜기</span>
     </button></div>
   </header>
   <main class="stage" id="stage">
-    <canvas id="cv" aria-label="Kayla’s world 3D 공간"></canvas>
+    <canvas id="cv" aria-label="마음쉼터 3D 공간"></canvas>
     <div class="cap" id="cap"></div>
     <div id="hsLayer"></div>
     <div class="joy" id="joy" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
     <div class="hint" id="hint">왼쪽 조이스틱으로 걷고, 화면을 끌어 둘러보세요. 금빛 점에 가까이 가서 눌러 보세요.</div>
+    <div class="ysub" id="ysub" hidden>
+      <div class="ysPanel">
+        <div class="ysTop"><span id="ysR">요가 루틴</span><span id="ysProg">1 / 8</span></div>
+        <div class="ysName" id="ysName">산 자세</div>
+        <div class="ysLine" id="ysLine"></div>
+        <div class="ysMeta"><span id="ysBreath">들이쉬어요</span><span id="ysGuide">코로 깊게</span><span id="ysTime">00:20</span></div>
+        <div class="ysBar"><i id="ysBar"></i></div>
+        <div class="ysBtns"><button type="button" class="ysb" id="ysPause">일시정지</button><button type="button" class="ysb" id="ysNext">다음 동작</button><button type="button" class="ysb ghost" id="ysEnd">종료</button></div>
+      </div>
+    </div>
   </main>
 
   <div class="back" id="back"></div>
@@ -148,12 +184,11 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
   </section>
 
   <section class="sheet" id="shYoga" role="dialog" aria-modal="true" aria-labelledby="yoT">
-    <div class="sh-head gut"><h2 id="yoT">바다를 보며 요가</h2><button class="x" data-close>닫기</button></div>
+    <div class="sh-head gut"><h2 id="yoT">요가원 루틴</h2><button class="x" data-close>닫기</button></div>
     <div class="sh-body gut">
-      <div class="eyebrow">동작을 골라 보세요</div>
-      <div class="row" id="yogaPick" style="flex-wrap:wrap"></div>
-      <div class="ans" id="yogaBox" hidden><div id="yogaName" class="eyebrow"></div><p id="yogaTxt" class="verse"></p><div id="yogaTimer" class="eyebrow"></div></div>
-      <div class="muted">무리하지 말고, 통증이 있으면 바로 멈춰 주세요.</div>
+      <div class="eyebrow">선생님과 하윤이의 시연을 따라 해 보세요</div>
+      <div class="yogaList" id="yogaPick"></div>
+      <div class="muted">루틴을 고르면 이 창이 닫히고, 매트 앞에서 선생님과 하윤이가 함께 동작을 보여 드려요. 무리하지 말고, 통증이 있으면 바로 멈춰 주세요.</div>
     </div>
   </section>
 
@@ -274,9 +309,8 @@ const SND={
   garden:id=>{later(id,()=>every(id,bird,1800,4200),600);},
   trail:id=>{noiseLoop(380,.7,.02);later(id,()=>every(id,bird,2600,5200),900);},
   temple:id=>{
-    noiseLoop(300,.8,.025);
-    every(id,()=>bowl(),9000,12000);
-    later(id,()=>every(id,bird,3500,7000),1500);
+    /* 요가원에서는 파도/바다 소리 없이 싱잉볼만 울린다 */
+    later(id,()=>every(id,()=>bowl(),10000,14000),900);
   },
   beach:id=>{noiseLoop(700,.5,.03);noiseLoop(2600,.6,.008);later(id,()=>every(id,bird,4000,9000),2000);},
   under:id=>{noiseLoop(180,.5,.07);noiseLoop(90,.6,.05);
@@ -360,6 +394,7 @@ const TAROT=[
 ];
 $('#sndBtn').addEventListener('click',()=>setSound(!soundOn));
 let persona=null;
+let YOR=null;
 try{
 
 /* ================= 3D 세계 ================= */
@@ -894,7 +929,7 @@ function sitAt(x,z,fx,fz,ox,oz){seat={ox,oz};px=x;pz=z;yaw=Math.atan2(-(fx-x),-(
 standBtn.addEventListener('click',standUp);
 /* 구역, 소리 */
 let zone='';
-function setZone(z){zone=z;$('#pName').textContent=ZN[z];const c=$('#cap');c.textContent=ZC[z];c.style.opacity=1;clearTimeout(setZone.t);setZone.t=setTimeout(()=>c.style.opacity=0,7500);}
+function setZone(z){zone=z;$('#pName').textContent='마음쉼터';const c=$('#cap');c.textContent=ZN[z]+' · '+ZC[z];c.style.opacity=1;clearTimeout(setZone.t);setZone.t=setTimeout(()=>c.style.opacity=0,7500);}
 /* 크기 */
 const stageEl=$('#stage');stageEl.appendChild(standBtn);
 function fit(){const w=stageEl.clientWidth||400,h=stageEl.clientHeight||600;rend.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?74:(w/h>1.5?55:62);cam.updateProjectionMatrix();}
@@ -905,14 +940,15 @@ const INT={'예수상':'church','파이프오르간':'church','성경책':'churc
 function frame(nowMs){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(nowMs-last)/1000);last=nowMs;const t=nowMs/1000;
-  if(!openId)walk(dt);
+  if(!openId&&!(YOR&&YOR.active))walk(dt);
   const z=zoneOf(px,pz);if(z!==zone)setZone(z);
   {const ins=zone==='church',k=Math.min(1,dt*2.5);hemi.intensity+=((ins?.38*(.5+.5*TOD.day):1.05*LT.h)-hemi.intensity)*k;sun.intensity+=((ins?.08*TOD.day:.95*LT.s)-sun.intensity)*k;}
   {const fh=floorAt(px,pz);if(!swim&&!onPier(px,pz)&&fh<-.85){swim=true;sy=-.12;pitch=Math.min(pitch,-.25);A.splash&&A.splash();}else if(swim&&fh>-.5)swim=false;if(swim)sy=Math.min(-.12,Math.max(sy,fh+.8));}
   const want=swim?sy+(moved?Math.sin(t*2)*.04:0):floorAt(px,pz)+(seat?1.2:1.62)+(moved&&(Math.hypot(jx,jy)>.1||keys.KeyW||keys.ArrowUp)?Math.sin(t*9)*.03:0);
   eyeY+=(want-eyeY)*Math.min(1,dt*10);
   let bowDip=0,bp=0;if(bowT>=0){bowT+=dt;const u=bowT/1.5;const k=Math.sin(Math.min(1,u%1)*Math.PI);bowDip=-.55*k;bp=-.5*k;if(bowT>4.5)bowT=-1;}
-  cam.position.set(px,eyeY+bowDip,pz);cam.rotation.set(pitch+bp,yaw,0);
+  if(!(YOR&&YOR.cam(dt,px,eyeY+bowDip,pz,pitch+bp,yaw))){cam.position.set(px,eyeY+bowDip,pz);cam.rotation.set(pitch+bp,yaw,0);}
+  if(YOR&&YOR.active)YOR.frame(dt,t);
   ANIM.forEach(f=>f(t));
   rend.render(scene,cam);
   cam.updateMatrixWorld();
@@ -927,6 +963,322 @@ function frame(nowMs){
 }
 setZone('church');requestAnimationFrame(frame);
 setSound(false);
+
+/* ================= 요가 루틴 실연: 선생님 + 하윤 ================= */
+{
+const D2R=Math.PI/180;
+const YG=new T.Group();scene.add(YG);const STUD_MATS=[];
+const MB=c=>new T.MeshLambertMaterial({color:c});
+const pt=(g,c,x,y,z)=>{const m=new T.Mesh(g,MB(c));m.position.set(x,y,z);return m;};
+function mkFig(o){
+  const S=o.s||1,HIP=.97*S;
+  const root=new T.Group(),tilt=new T.Group(),body=new T.Group();
+  root.add(tilt);tilt.add(body);YG.add(root);
+  const J={root,tilt,body,S,HIP};
+  body.add(pt(new T.SphereGeometry(.165*S,12,10),o.bot,0,-.03*S,0));
+  const chest=new T.Group();chest.position.y=.08*S;body.add(chest);J.chest=chest;
+  chest.add(pt(new T.CylinderGeometry(.15*S,.185*S,.4*S,12),o.top,0,.21*S,0));
+  const head=new T.Group();head.position.y=.47*S;chest.add(head);J.head=head;
+  head.add(pt(new T.CylinderGeometry(.045*S,.055*S,.09*S,8),o.skin,0,.03*S,0));
+  head.add(pt(new T.SphereGeometry(.112*S,14,12),o.skin,0,.15*S,0));
+  const hc=pt(new T.SphereGeometry(.118*S,14,12),o.hair,0,.175*S,-.022*S);hc.scale.set(1.02,.86,1.0);head.add(hc);
+  if(o.bun)head.add(pt(new T.SphereGeometry(.055*S,10,8),o.hair,0,.145*S,-.12*S));
+  if(o.long){const lh=pt(new T.SphereGeometry(.085*S,10,8),o.hair,0,.03*S,-.095*S);lh.scale.set(1.1,1.6,.7);head.add(lh);}
+  [-1,1].forEach(k=>head.add(pt(new T.SphereGeometry(.013*S,8,6),0x2a2024,k*.042*S,.155*S,.1*S)));
+  head.add(pt(new T.BoxGeometry(.03*S,.008*S,.004*S),0x8a5a4a,0,.115*S,.104*S));
+  const arm=sx=>{const sh=new T.Group();sh.position.set(sx*.175*S,.36*S,0);chest.add(sh);
+    sh.add(pt(new T.SphereGeometry(.068*S,10,8),o.top,0,-.01*S,0));
+    sh.add(pt(new T.CylinderGeometry(.047*S,.041*S,.28*S,8),o.skin,0,-.15*S,0));
+    const el=new T.Group();el.position.y=-.29*S;sh.add(el);
+    el.add(pt(new T.CylinderGeometry(.039*S,.031*S,.26*S,8),o.skin,0,-.13*S,0));
+    el.add(pt(new T.SphereGeometry(.044*S,10,8),o.skin,0,-.27*S,0));
+    return {sh,el};};
+  const leg=sx=>{const hp=new T.Group();hp.position.set(sx*.105*S,-.04*S,0);body.add(hp);
+    hp.add(pt(new T.CylinderGeometry(.082*S,.067*S,.45*S,10),o.legt,0,-.225*S,0));
+    const kn=new T.Group();kn.position.y=-.45*S;hp.add(kn);
+    kn.add(pt(new T.SphereGeometry(.065*S,10,8),o.legt,0,0,0));
+    kn.add(pt(new T.CylinderGeometry(.057*S,.043*S,.43*S,10),o.legt,0,-.215*S,0));
+    kn.add(pt(new T.BoxGeometry(.085*S,.055*S,.18*S),o.skin,0,-.44*S,.045*S));
+    return {hp,kn};};
+  const A1=arm(1),A2=arm(-1),L1=leg(1),L2=leg(-1);
+  J.shL=A1.sh;J.elL=A1.el;J.shR=A2.sh;J.elR=A2.el;
+  J.hpL=L1.hp;J.knL=L1.kn;J.hpR=L2.hp;J.knR=L2.kn;
+  return J;
+}
+const TEACH=mkFig({s:1,skin:0xe9c9a3,hair:0x3a2a22,bun:true,top:0xb9a4e0,bot:0x6a5a8a,legt:0x4e4568});
+const STUD=mkFig({s:.86,skin:0xf2cdb0,hair:0x2a2024,long:true,top:0x8fc6b0,bot:0x4a5a6a,legt:0x3c4752});
+const FIGZ=111.0;
+const TPOS=new T.Vector3(OX-1.0,TH+.06,FIGZ),SPOS=new T.Vector3(OX+1.0,TH+.06,FIGZ);
+TEACH.root.position.copy(TPOS);STUD.root.position.copy(SPOS);
+TEACH.root.visible=STUD.root.visible=false;
+/* 수업용 매트 두 장 */
+[[OX-1.0,0x7fb6a0],[OX+1.0,0xd79ab8]].forEach(q=>{
+  const m=new T.Mesh(new T.BoxGeometry(.86,.045,2.0),MB(q[1]));m.position.set(q[0],TH+.035,FIGZ);m.visible=false;YG.add(m);
+  STUD_MATS.push(m);
+});
+
+/* ---- 자세 사전 (각도: 도). tilt=몸통 기울기, hip=골반 높이 보정 ---- */
+const DEF={tilt:0,hip:0,ry:0,pel:0,spine:0,spineY:0,spineZ:0,head:0,
+  sLx:0,sLz:5,eL:4,sRx:0,sRz:5,eR:4,
+  hLx:0,hLz:2,kL:0,hRx:0,hRz:2,kR:0};
+const PS={
+  mountain:{sLz:6,eL:4,sRz:6,eR:4,hLz:2,hRz:2},
+  armsUp:{sLx:176,sLz:8,eL:-4,sRx:176,sRz:8,eR:-4,spine:-4,head:-6},
+  fold:{tilt:96,hip:-.02,spine:4,head:16,sLx:-96,sLz:4,eL:6,sRx:-96,sRz:4,eR:6},
+  halflift:{tilt:80,hip:-.03,spine:-14,head:-22,sLx:-68,sLz:5,eL:4,sRx:-68,sRz:5,eR:4},
+  plank:{tilt:90,hip:-.42,spine:-2,head:-16,sLx:-90,sLz:5,sRx:-90,sRz:5,hLx:-39,hRx:-39},
+  lowpush:{tilt:90,hip:-.5,spine:-2,head:-10,sLx:-78,sLz:6,eL:46,sRx:-78,sRz:6,eR:46,hLx:-42,hRx:-42},
+  cobra:{tilt:45,hip:-.84,spine:-18,head:-30,sLx:-52,sLz:8,eL:12,sRx:-52,sRz:8,eR:12,hLx:45,hLz:3,hRx:45,hRz:3},
+  child:{tilt:52,hip:-.6,spine:10,head:16,sLx:-136,sLz:6,eL:4,sRx:-136,sRz:6,eR:4,hLx:-52,hLz:6,kL:104,hRx:-52,hRz:6,kR:104},
+  cat:{tilt:90,hip:-.33,spine:16,head:18,sLx:-90,sLz:5,sRx:-90,sRz:5,hLx:-90,hLz:4,kL:90,hRx:-90,hRz:4,kR:90},
+  cow:{tilt:88,hip:-.33,spine:-16,head:-22,sLx:-88,sLz:5,sRx:-88,sRz:5,hLx:-88,hLz:4,kL:90,hRx:-88,hRz:4,kR:90},
+  downdog:{tilt:114,hip:.06,spine:-6,head:-4,sLx:-158,sLz:6,eL:2,sRx:-158,sRz:6,eR:2,hLx:-68,hLz:4,kL:8,hRx:-68,hRz:4,kR:8},
+  warrior:{hip:-.2,spine:-2,sLz:88,sRz:88,hLx:-6,hLz:30,kL:28,hRx:6,hRz:26,kR:4,head:-2},
+  butterfly:{hip:-.82,spine:4,sLx:-8,sLz:10,eL:2,sRx:-8,sRz:10,eR:2,hLx:-42,hLz:44,kL:108,hRx:-42,hRz:44,kR:108},
+  sit:{hip:-.82,spine:2,sLx:-38,sLz:16,eL:26,sRx:-38,sRz:16,eR:26,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
+  neckroll:{hip:-.82,spine:2,head:6,sLx:-20,sLz:26,eL:72,sRx:-20,sRz:26,eR:72,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
+  twist:{hip:-.8,spine:2,spineY:34,sLx:-30,sLz:20,eL:40,sRx:-30,sRz:20,eR:40,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
+  knees:{tilt:-90,ry:90,hip:-.84,spine:6,head:14,sLx:-30,sLz:24,eL:78,sRx:-30,sRz:24,eR:78,hLx:-118,hLz:10,kL:108,hRx:-118,hRz:10,kR:108},
+  supine:{tilt:-90,ry:90,hip:-.84,sLz:34,sRz:34,hLz:8,hRx:0,hRz:8,kL:4,kR:4},
+  suptwist:{tilt:-90,ry:90,hip:-.84,head:14,sLz:58,sRz:58,hLx:-70,hLz:8,kL:86,hRx:-70,hRz:8,kR:86}
+};
+const pose=k=>Object.assign({},DEF,PS[k]||{});
+
+function applyPose(J,p,t){
+  J.root.rotation.y=p.ry*D2R;
+  J.tilt.rotation.x=p.tilt*D2R;
+  J.tilt.position.y=J.HIP+p.hip;
+  J.body.rotation.x=p.pel*D2R;
+  J.chest.rotation.set(p.spine*D2R,p.spineY*D2R,p.spineZ*D2R,'YXZ');
+  J.head.rotation.set(p.head*D2R,0,0,'YXZ');
+  J.shL.rotation.set(p.sLx*D2R,0,p.sLz*D2R,'YXZ');
+  J.shR.rotation.set(p.sRx*D2R,0,-p.sRz*D2R,'YXZ');
+  J.elL.rotation.x=p.eL*D2R;J.elR.rotation.x=p.eR*D2R;
+  J.hpL.rotation.set(p.hLx*D2R,0,p.hLz*D2R,'YXZ');
+  J.hpR.rotation.set(p.hRx*D2R,0,-p.hRz*D2R,'YXZ');
+  J.knL.rotation.x=p.kL*D2R;J.knR.rotation.x=p.kR*D2R;
+  const b=1+.013*Math.sin(t*1.55);
+  J.chest.scale.set(b,1+(b-1)*1.7,b);
+}
+function lerpPose(cur,tgt,k){for(const key in tgt){if(cur[key]==null)cur[key]=tgt[key];else cur[key]+=(tgt[key]-cur[key])*k;}}
+
+const ROUTINES=[
+ {id:'sun',emoji:'☀️',name:'태양 경배 플로우',sub:'수리야 나마스카라',len:'약 4분',
+  desc:'아침에 몸을 깨우는 아홉 동작. 호흡에 맞춰 이어서 움직여요.',
+  steps:[
+   {p:'mountain',n:'산 자세',s:24,br:'코로 깊게',
+    a:'두 발을 골반 너비로 놓고 서 보세요. 정수리가 하늘로 끌려 올라간다고 생각해요.',
+    b:'어깨를 한 번 올렸다 툭 내려놓고, 코로 길게 숨을 쉬어요.'},
+   {p:'armsUp',n:'팔 들어 올리기',s:18,br:'들이쉬며 위로',
+    a:'숨을 마시며 양팔을 하늘로 들어요. 손끝보다 등줄기가 길어지는 느낌으로요.',
+    b:'갈비뼈가 들리지 않게 배를 가볍게 잡아 주세요.'},
+   {p:'fold',n:'서서 숙이기',s:22,br:'내쉬며 앞으로',
+    a:'숨을 내쉬며 상체를 앞으로 내려요. 무릎은 조금 굽혀도 괜찮아요.',
+    b:'목의 힘을 빼고, 머리는 아래로 늘어뜨려요.'},
+   {p:'halflift',n:'반쯤 일어나기',s:18,br:'들이쉬며 길게',
+    a:'숨을 마시며 등을 평평하게 펴고 반쯤 올라와요. 손은 정강이에 가볍게 둬요.',
+    b:'가슴을 앞으로 내민다는 느낌이면 충분해요.'},
+   {p:'plank',n:'플랭크',s:22,br:'숨을 고르게',
+    a:'두 손을 어깨 아래에 두고 발을 뒤로 보내요. 머리부터 발끝까지 한 줄로요.',
+    b:'배에 힘을 주고, 엉덩이가 떨어지지 않게 해요.'},
+   {p:'lowpush',n:'낮은 자세',s:20,br:'천천히 내쉬며',
+    a:'팔꿈치를 몸 가까이 접으며 천천히 내려와요. 몸은 매트에서 손바닥 하나만큼 떠 있어요.',
+    b:'어깨가 귀 쪽으로 올라가지 않게 해요.'},
+   {p:'cobra',n:'코브라',s:24,br:'들이쉬며 가슴을 열어',
+    a:'숨을 마시며 가슴을 앞으로 밀어 올려요. 팔로 밀지 말고 등으로 열어요.',
+    b:'치아를 물고 목은 길게, 어깨는 뒤로 내려요.'},
+   {p:'child',n:'아기 자세',s:30,br:'내쉬며 등을 넓게',
+    a:'엉덩이를 뒤꿈치에 앉히고 이마를 매트에 둬요. 두 팔은 앞으로 길게 뻗어요.',
+    b:'숨을 내쉬며 등을 넓게 부풀린다고 생각해요.'},
+   {p:'mountain',n:'다시 산 자세',s:24,br:'자연스러운 호흡',
+    a:'천천히 일어나 두 발로 서요. 방금 지나온 호흡을 그대로 느껴 봐요.',
+    b:'수고했어요. 오늘 몸이 어땠는지 한 단어로 떠올려 봐요.'}
+  ]},
+ {id:'hatha',emoji:'🌊',name:'하타 이완 플로우',sub:'어깨·골반',len:'약 4분',
+  desc:'굳은 어깨와 골반을 천천히 풀어 주는 순서. 자주 반복해도 좋아요.',
+  steps:[
+   {p:'neckroll',n:'앉아서 어깨 풀기',s:32,br:'들이쉬며 어깨를 올리고',
+    a:'편하게 앉아 어깨를 귀 쪽으로 올렸다가 뒤로 돌려 내려요. 천천히 세 번이면 충분해요.',
+    b:'목을 돌리지 말고, 어깨끝으로 원을 그린다고 생각해요.'},
+   {p:'cat',n:'고양이 자세',s:26,br:'내쉬며 등을 둥글게',
+    a:'네 발로 엎드려 손은 어깨 아래에 둬요. 숨을 내쉬며 등을 하늘로 둥글게 말아요.',
+    b:'머리는 아래로 떨어뜨리고, 배는 안으로 끌어당겨요.'},
+   {p:'cow',n:'소 자세',s:26,br:'들이쉬며 가슴을 열어',
+    a:'숨을 마시며 배를 내리고 가슴을 앞으로 열어요. 목은 천천히 들어요.',
+    b:'허리를 과하게 꺾지 말고, 가슴이 열리는 만큼만 움직여요.'},
+   {p:'downdog',n:'아래 개 자세',s:32,br:'숨을 길게 내쉬며',
+    a:'손바닥을 밀어 엉덩이를 높이 올려요. 등이 일직선이 되도록 무릎을 조금 굽혀도 돼요.',
+    b:'발뒤꿈치를 바닥으로 밀어 내려 종아리를 더 길게 해요.'},
+   {p:'warrior',n:'전사 자세',s:34,br:'힘찬 호흡',
+    a:'두 발을 넓게 벌리고 앞발 무릎을 굽혀요. 두 팔을 옆으로 벌려 시선은 앞쪽 손끝에 둬요.',
+    b:'무릎이 발목보다 앞으로 넘어가지 않게 해요.'},
+   {p:'butterfly',n:'나비 자세',s:38,br:'내쉬며 무릎을 내려',
+    a:'두 발바닥을 맞대고 무릎을 옆으로 열어요. 등을 길게 펴고 숨을 내쉬며 무릎을 조금씩 내려요.',
+    b:'반드시 무릎이 바닥에 닿아야 하는 건 아니에요.'},
+   {p:'twist',n:'앉아서 비틀기',s:34,br:'내쉬며 돌아가고',
+    a:'숨을 내쉬며 상체를 한 쪽으로 돌려 보세요. 손은 무릎 바깥쪽에 가볍게 둬요.',
+    b:'더 돌리려고 힘을 쓰지 말고, 호흡을 따라 천천히 돌아가요.'},
+   {p:'supine',n:'누워서 쉬기',s:34,br:'자연스러운 호흡',
+    a:'등을 대고 누워 손바닥을 위로 둬요. 발끝은 자연스럽게 벌려요.',
+    b:'온몸의 힘을 툭 내려놓고, 숨이 들어오고 나가는 것만 느껴요.'}
+  ]},
+ {id:'night',emoji:'🌙',name:'저녁 5분 마인드풀 요가',sub:'잠들기 전 이완',len:'약 5분',
+  desc:'하루를 내려놓는 짧은 수순. 자기 전에 불을 끄고 해 보세요.',
+  steps:[
+   {p:'sit',n:'편안히 앉아 호흡',s:46,br:'네 박자 들이쉬고 여섯 박자 내쉬며',
+    a:'다리를 편하게 꼬고 앉아 등을 곧게 세워요. 손은 무릎 위에 가볍게 올려 둬요.',
+    b:'네 박자 들이쉬고 여섯 박자 내쉬는 호흡을 다섯 번 반복해 봐요.'},
+   {p:'neckroll',n:'목·어깨 이완',s:40,br:'내쉬며 힘을 빼고',
+    a:'어깨를 올렸다가 뒤로 돌려 내려요. 목 뒤쪽이 길어지는 느낌을 즐겨요.',
+    b:'어깨에 힘을 주지 말고, 숨을 내쉬는 만큼 더 내려놓아요.'},
+   {p:'child',n:'아기 자세',s:50,br:'길게 내쉬며',
+    a:'엉덩이를 뒤꿈치에 앉히고 이마를 매트에 둬요. 두 팔은 앞으로 두고 이마만 무겁게 느껴요.',
+    b:'등을 넓게 펴고, 숨이 등 뒤로 퍼진다고 생각해요.'},
+   {p:'knees',n:'무릎 가슴으로',s:44,br:'내쉬며 허리를 내려',
+    a:'누워서 무릎을 가슴으로 끌어안아요. 팔로 무릎을 감싸 주세요.',
+    b:'숨을 내쉬며 허리를 조금 더 매트에 붙여 봐요.'},
+   {p:'suptwist',n:'누워 비틀기',s:44,br:'내쉬며 무릎을 한 쪽으로',
+    a:'무릎을 한 쪽으로 천천히 넘겨 누워요. 어깨는 바닥에 편하게 두고 고개는 반대 쪽으로 돌려요.',
+    b:'무릎이 바닥에 닿지 않아도 괜찮아요. 무리하지 말아요.'},
+   {p:'supine',n:'누워서 쉬기',s:56,br:'자연스러운 호흡',
+    a:'다시 등을 대고 누워 온몸을 늘어뜨려요. 아래턱에 힘을 빼고, 숨을 두세 번 더 길게 쉬어요.',
+    b:'오늘 수고했어요. 이제 당신의 밤으로 천천히 돌아가요.'}
+  ]}
+];
+
+/* ---- 하단 자막 바 ---- */
+const ysub=$('#ysub'),elR=$('#ysR'),elName=$('#ysName'),elLine=$('#ysLine'),elProg=$('#ysProg'),
+      elTime=$('#ysTime'),elBreath=$('#ysBreath'),elGuide=$('#ysGuide'),elBar=$('#ysBar'),elPause=$('#ysPause');
+const UPV=new T.Vector3(0,1,0),YCAM=new T.Vector3(),YLOOK=new T.Vector3(),LKM=new T.Matrix4(),
+      QY=new T.Quaternion(),QF=new T.Quaternion(),EF=new T.Euler(0,0,0,'YXZ'),
+      FPV=new T.Vector3(),FROM_POS=new T.Vector3(),FROM_Q=new T.Quaternion();
+
+YOR={
+  routines:ROUTINES,active:false,paused:false,ri:0,si:0,el:0,cur:{},stu:{},tgt:null,
+  camTune:{dx:0,dy:1.78,dz:4.35,lx:0,ly:.9,lz:0,fovM:80,fovD:48},
+  said2:false,shown:-1,_st:null,camInit:false,blend:0,
+  start(i){
+    if(this.active)return;
+    const R=this.routines[i];if(!R)return;
+    this.active=true;this.paused=false;this.ri=i;this.si=0;this.el=0;
+    this.camInit=false;this.blend=0;this.said2=false;this.shown=-1;this._st=null;
+    const st=R.steps[0];
+    this.tgt=pose(st.p);this.cur=pose(st.p);this.stu=pose(st.p);
+    TEACH.root.visible=STUD.root.visible=true;STUD_MATS.forEach(m=>m.visible=true);
+    applyPose(TEACH,this.cur,0);applyPose(STUD,this.stu,.6);
+    ysub.hidden=false;
+    elR.textContent=R.emoji+' '+R.name;
+    elName.textContent=st.n;elProg.textContent='1 / '+R.steps.length;
+    elLine.textContent='';elPause.textContent='일시정지';elPause.classList.remove('on');
+    elBar.style.width='0%';
+    $('#joy').style.display='none';$('#hint').style.opacity=0;
+    hsLayer.style.display='none';standBtn.style.display='none';
+    closeSheet();
+    if(soundOn)bowl();
+    this.speak(st.a);
+    toast('선생님과 하윤이의 시연이 시작돼요. 자막을 따라 천천히 움직여 보세요.');
+  },
+  speak(txt){
+    if(!soundOn||!txt)return;
+    try{
+      if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return;
+      const u=new SpeechSynthesisUtterance(txt);
+      u.lang='ko-KR';u.rate=.86;u.pitch=1;u.volume=.95;
+      try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ko/i.test(v.lang||''));if(vs.length)u.voice=vs[0];}catch(e){}
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }catch(e){}
+  },
+  hush(){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}},
+  toggle(){
+    if(!this.active)return;
+    this.paused=!this.paused;
+    elPause.textContent=this.paused?'계속하기':'일시정지';
+    elPause.classList.toggle('on',this.paused);
+    if(this.paused)this.hush();
+    else{const st=this.routines[this.ri].steps[this.si];if(st)this.speak(this.said2?st.b:st.a);}
+  },
+  stepTo(i){
+    const R=this.routines[this.ri];
+    if(!R)return;
+    if(i>=R.steps.length){this.stop(true);return;}
+    this.si=i;this.el=0;this.said2=false;this.shown=-1;
+    const st=R.steps[i];
+    this.tgt=pose(st.p);this._st=null;
+    elName.textContent=st.n;elProg.textContent=(i+1)+' / '+R.steps.length;
+    elLine.textContent='';elBar.style.width='0%';
+    if(soundOn)bowl();
+    this.speak(st.a);
+  },
+  next(){if(!this.active)return;this.stepTo(this.si+1);},
+  settle(){if(this.tgt){Object.assign(this.cur,this.tgt);Object.assign(this.stu,this.tgt);}},
+  stop(done){
+    if(!this.active)return;
+    this.active=false;this.paused=false;this._st=null;
+    ysub.hidden=true;this.hush();
+    TEACH.root.visible=STUD.root.visible=false;STUD_MATS.forEach(m=>m.visible=false);
+    $('#joy').style.display='';hsLayer.style.display='';
+    FROM_POS.copy(cam.position);FROM_Q.copy(cam.quaternion);this.blend=1;
+    toast(done?'루틴을 마쳤어요. 몸이 어떤지 잠시 느껴 보세요.':'루틴을 멈췄어요. 언제든 다시 시작할 수 있어요.');
+  },
+  frame(dt,t){
+    const R=this.routines[this.ri];if(!R)return;
+    const st=R.steps[this.si];if(!st)return;
+    if(!this.paused){
+      this.el+=dt;
+      if(this.el>=st.s){this.stepTo(this.si+1);return;}
+    }
+    if(this._st!==st){this._st=st;this.tgt=pose(st.p);elName.textContent=st.n;elProg.textContent=(this.si+1)+' / '+R.steps.length;}
+    const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*1.8);
+    if(this.tgt)lerpPose(this.cur,this.tgt,k);
+    lerpPose(this.stu,this.cur,k2);
+    applyPose(TEACH,this.cur,t);
+    applyPose(STUD,this.stu,t+.7);
+    /* 자막 */
+    const rem=Math.max(0,Math.ceil(st.s-this.el));
+    elTime.textContent=(rem>=60?Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0'):'00:'+String(rem).padStart(2,'0'));
+    const cyc=this.el%12;
+    elBreath.textContent=this.paused?'잠시 멈춤':(cyc<4?'들이쉬어요':cyc<6?'잠시 멈춰요':'내쉬어요');
+    if(elGuide.textContent!==st.br)elGuide.textContent=st.br||'';
+    elBar.style.width=(100*Math.min(1,this.el/st.s)).toFixed(1)+'%';
+    const txt=(this.el<st.s*.5||!st.b)?st.a:st.b;
+    const n=Math.min(txt.length,Math.floor((this.el%1000)*18)+10);
+    if(n!==this.shown){this.shown=n;elLine.textContent=txt.slice(0,n);}
+    if(!this.said2&&this.el>=st.s*.54){this.said2=true;if(st.b)this.speak(st.b);}
+  },
+  cam(dt,fx,fy,fz,fpitch,fyaw){
+    const asp=(stageEl.clientWidth||390)/(stageEl.clientHeight||600);
+    if(this.active){
+      const Q=this.camTune;
+      YCAM.set(OX+Q.dx,TH+Q.dy,FIGZ+Q.dz);
+      YLOOK.set(OX+Q.lx,TH+Q.ly,FIGZ+Q.lz);
+      const k=1-Math.exp(-dt*(this.camInit?3.4:26));
+      cam.position.lerp(YCAM,k);
+      LKM.lookAt(cam.position,YLOOK,UPV);QY.setFromRotationMatrix(LKM);
+      cam.quaternion.slerp(QY,1-Math.exp(-dt*4.5));
+      const f=asp<.8?Q.fovM:Q.fovD;
+      if(Math.abs(cam.fov-f)>.05){cam.fov+=(f-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
+      this.camInit=true;
+      return true;
+    }
+    {const bf=asp<.8?74:(asp>1.5?55:62);
+     if(Math.abs(cam.fov-bf)>.05){cam.fov+=(bf-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}}
+    if(this.blend>0){
+      this.blend=Math.max(0,this.blend-dt/0.9);
+      const u=1-this.blend;
+      EF.set(fpitch,fyaw,0,'YXZ');QF.setFromEuler(EF);FPV.set(fx,fy,fz);
+      cam.position.lerpVectors(FROM_POS,FPV,u);
+      cam.quaternion.slerpQuaternions(FROM_Q,QF,u);
+      return true;
+    }
+    return false;
+  }
+};
+elPause.addEventListener('click',()=>YOR.toggle());
+$('#ysNext').addEventListener('click',()=>YOR.next());
+$('#ysEnd').addEventListener('click',()=>YOR.stop(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&YOR&&YOR.active)YOR.stop(false);});
+}
+
 
 /* ================= 구역별 날씨, 바닷속, 물고기 ================= */
 {
@@ -1006,7 +1358,7 @@ setSound(false);
     snow.visible=uwF>.3;
     if(snow.visible){for(let i=0;i<NS;i++){const o=i*3;sp0[o]=cam.position.x+sox[i]+Math.sin(t*.3+i)*.5;sp0[o+1]=cam.position.y+soy[i]+Math.sin(t*.2+i*2)*.4;sp0[o+2]=cam.position.z+soz[i];}sg.attributes.position.needsUpdate=true;}
     /* 수심 표시 */
-    const dm=uwNow?Math.max(0,Math.round(-.6-eyeY)):-1,nm=uwNow?'바닷속 · 수심 '+dm+'m':(lvl===1?'타워 전망대':ZN[zone]);if(nm!==WX.lastName){WX.lastName=nm;$('#pName').textContent=nm;}
+    const dm=uwNow?Math.max(0,Math.round(-.6-eyeY)):-1,nm=uwNow?'바닷속 · 수심 '+dm+'m':(lvl===1?'타워 전망대':'');if(nm!==WX.lastName){WX.lastName=nm;if(nm){const c=$('#cap');c.textContent=nm;c.style.opacity=1;clearTimeout(setZone.t);setZone.t=setTimeout(()=>c.style.opacity=0,6000);}}
     if(uwNow&&!WX.wasUw)toast('바닷속이에요. 시선을 아래로 두고 조이스틱을 앞으로 밀면 내려가요. 남쪽 절벽 아래로 가 보세요.');
     WX.wasUw=uwNow;
     /* 소리 */
@@ -1958,6 +2310,7 @@ try{
 /* ---------- 시트 ---------- */
 const back=$('#back');let openId=null,lastFocus=null;
 function openSheet(id){
+  if(YOR&&YOR.active&&id!=='shYoga')YOR.stop(false);
   if(openId)closeSheet();
   lastFocus=document.activeElement;openId=id;$('#'+id).classList.add('on');back.classList.add('on');
   if(id==='shBible')showVerse(true);
@@ -2022,14 +2375,19 @@ $('#bibAsk').addEventListener('click',async()=>{
   btn.disabled=false;
 });
 
-/* ---------- 요가 ---------- */
-const POSES=[['산 자세','두 발을 골반 너비로 두고 정수리가 천장으로 끌려 올라가듯 길게 서요. 어깨는 편안히 내리고 코로 깊게 숨 쉬어요.'],['나무 자세','한 발로 서서 다른 발바닥을 종아리나 허벅지 안쪽에 올려요. 손은 가슴 앞에 모으고 먼 한 점을 바라봐요.'],['고양이 소 자세','네 발로 엎드려 숨을 들이쉬며 가슴을 열고, 내쉬며 등을 둥글게 말아요. 천천히 반복해요.'],['아기 자세','무릎을 꿇고 앉아 상체를 앞으로 내려 이마를 매트에 둬요. 팔은 편하게 두고 숨을 길게 내쉬어요.'],['누워서 쉬기','등을 대고 누워 손바닥을 위로 둬요. 온몸의 힘을 풀고 파도 소리처럼 숨이 오가는 걸 느껴요.']];
-let yt=null;
-function yogaOpen(){const p=$('#yogaPick');p.innerHTML='';$('#yogaBox').hidden=true;
-  POSES.forEach(q=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q[0];b.addEventListener('click',()=>{
-    clearInterval(yt);$('#yogaBox').hidden=false;$('#yogaName').textContent=q[0];$('#yogaTxt').textContent=q[1];let n=30,ph=0;const tm=$('#yogaTimer');
-    const upd=()=>{tm.textContent=((ph%2===0)?'들이쉬어요':'내쉬어요')+' · '+n+'초';};upd();
-    yt=setInterval(()=>{if(openId!=='shYoga'){clearInterval(yt);return;}n--;if(n%4===0)ph++;if(n<=0){clearInterval(yt);tm.textContent='수고했어요. 천천히 풀어 주세요.';if(soundOn)bowl();return;}upd();},1000);});p.appendChild(b);});}
+/* ---------- 요가 루틴 ---------- */
+function yogaOpen(){
+  const p=$('#yogaPick');p.innerHTML='';
+  if(!YOR){p.textContent='요가원으로 걸어가 매트를 눌러 주세요.';return;}
+  YOR.routines.forEach((r,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='ycard';
+    const e=document.createElement('span');e.className='ye';e.textContent=r.emoji;
+    const n=document.createElement('span');n.className='yn';n.textContent=r.name;
+    const sb=document.createElement('span');sb.className='ys2';sb.textContent=r.sub+' · '+r.steps.length+'동작 · '+r.len;
+    const d=document.createElement('span');d.className='yd';d.textContent=r.desc;
+    b.append(e,n,sb,d);b.addEventListener('click',()=>YOR.start(i));p.appendChild(b);
+  });
+}
 /* ---------- 요가 선생님 챗봇 ---------- */
 const log=$('#chatLog'),chatIn=$('#chatIn');let hist=[],abortC=null,busy=false;
 const CHIPS=['요즘 몸이 뻣뻣해요','잠이 잘 안 와요','마음이 불안할 땐 어떤 호흡이 좋아요?','퇴근 후 5분 요가 알려주세요'];
