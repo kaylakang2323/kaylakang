@@ -186,9 +186,9 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
   <section class="sheet" id="shYoga" role="dialog" aria-modal="true" aria-labelledby="yoT">
     <div class="sh-head gut"><h2 id="yoT">요가원 루틴</h2><button class="x" data-close>닫기</button></div>
     <div class="sh-body gut">
-      <div class="eyebrow">선생님과 하윤이의 시연을 따라 해 보세요</div>
+      <div class="eyebrow">선생님과 하윤의 시연을 따라 해 보세요</div>
       <div class="yogaList" id="yogaPick"></div>
-      <div class="muted">루틴을 고르면 이 창이 닫히고, 매트 앞에서 선생님과 하윤이가 함께 동작을 보여 드려요. 무리하지 말고, 통증이 있으면 바로 멈춰 주세요.</div>
+      <div class="muted">루틴을 고르면 이 창이 닫히고, 매트 앞에서 선생님과 하윤이 함께 동작을 보여 드려요. 무리하지 말고, 통증이 있으면 바로 멈춰 주세요.</div>
     </div>
   </section>
 
@@ -964,122 +964,202 @@ function frame(nowMs){
 setZone('church');requestAnimationFrame(frame);
 setSound(false);
 
-/* ================= 요가 루틴 실연: 선생님 + 하윤 ================= */
+/* ================= 요가 루틴 실연: 요가 선생님 + 하윤 (원래 인물 그대로) ================= */
 {
 const D2R=Math.PI/180;
-const YG=new T.Group();scene.add(YG);const STUD_MATS=[];
 const MB=c=>new T.MeshLambertMaterial({color:c});
-const pt=(g,c,x,y,z)=>{const m=new T.Mesh(g,MB(c));m.position.set(x,y,z);return m;};
-function mkFig(o){
-  const S=o.s||1,HIP=.97*S;
-  const root=new T.Group(),tilt=new T.Group(),body=new T.Group();
-  root.add(tilt);tilt.add(body);YG.add(root);
-  const J={root,tilt,body,S,HIP};
-  body.add(pt(new T.SphereGeometry(.165*S,12,10),o.bot,0,-.03*S,0));
-  const chest=new T.Group();chest.position.y=.08*S;body.add(chest);J.chest=chest;
-  chest.add(pt(new T.CylinderGeometry(.15*S,.185*S,.4*S,12),o.top,0,.21*S,0));
-  const head=new T.Group();head.position.y=.47*S;chest.add(head);J.head=head;
-  head.add(pt(new T.CylinderGeometry(.045*S,.055*S,.09*S,8),o.skin,0,.03*S,0));
-  head.add(pt(new T.SphereGeometry(.112*S,14,12),o.skin,0,.15*S,0));
-  const hc=pt(new T.SphereGeometry(.118*S,14,12),o.hair,0,.175*S,-.022*S);hc.scale.set(1.02,.86,1.0);head.add(hc);
-  if(o.bun)head.add(pt(new T.SphereGeometry(.055*S,10,8),o.hair,0,.145*S,-.12*S));
-  if(o.long){const lh=pt(new T.SphereGeometry(.085*S,10,8),o.hair,0,.03*S,-.095*S);lh.scale.set(1.1,1.6,.7);head.add(lh);}
-  [-1,1].forEach(k=>head.add(pt(new T.SphereGeometry(.013*S,8,6),0x2a2024,k*.042*S,.155*S,.1*S)));
-  head.add(pt(new T.BoxGeometry(.03*S,.008*S,.004*S),0x8a5a4a,0,.115*S,.104*S));
-  const arm=sx=>{const sh=new T.Group();sh.position.set(sx*.175*S,.36*S,0);chest.add(sh);
-    sh.add(pt(new T.SphereGeometry(.068*S,10,8),o.top,0,-.01*S,0));
-    sh.add(pt(new T.CylinderGeometry(.047*S,.041*S,.28*S,8),o.skin,0,-.15*S,0));
-    const el=new T.Group();el.position.y=-.29*S;sh.add(el);
-    el.add(pt(new T.CylinderGeometry(.039*S,.031*S,.26*S,8),o.skin,0,-.13*S,0));
-    el.add(pt(new T.SphereGeometry(.044*S,10,8),o.skin,0,-.27*S,0));
-    return {sh,el};};
-  const leg=sx=>{const hp=new T.Group();hp.position.set(sx*.105*S,-.04*S,0);body.add(hp);
-    hp.add(pt(new T.CylinderGeometry(.082*S,.067*S,.45*S,10),o.legt,0,-.225*S,0));
-    const kn=new T.Group();kn.position.y=-.45*S;hp.add(kn);
-    kn.add(pt(new T.SphereGeometry(.065*S,10,8),o.legt,0,0,0));
-    kn.add(pt(new T.CylinderGeometry(.057*S,.043*S,.43*S,10),o.legt,0,-.215*S,0));
-    kn.add(pt(new T.BoxGeometry(.085*S,.055*S,.18*S),o.skin,0,-.44*S,.045*S));
-    return {hp,kn};};
+const mk=(g,c)=>new T.Mesh(g,MB(c));
+const FIGZ=111.0,MATY=TH+.058;
+const V3=new T.Vector3();
+
+/* ---- 원래 요가원 인물(personGeo)의 생김새 그대로: 옷 색·머리·장신구 유지, 관절만 나눈 모델 ---- */
+const PROBE={toe:[],heel:[],knee:[],hand:[],head:[],seat:[],back:[]};
+function mkRig(o){
+  const s=o.s||1;
+  const root=new T.Group();scene.add(root);
+  const hips=new T.Group();hips.position.y=.88*s;root.add(hips);
+  const addM=(p,g,c,x,y,z)=>{const m=mk(g,c);m.position.set(x,y,z);p.add(m);return m;};
+  const sph=(p,c,r,x,y,z,sx,sy,sz)=>{const m=addM(p,new T.SphereGeometry(r,14,12),c,x,y,z);m.scale.set(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz);return m;};
+  const cyl=(p,c,rt,rb,h,x,y,z)=>{return addM(p,new T.CylinderGeometry(rt,rb,h,14),c,x,y,z);};
+  const box=(p,c,w,h,d,x,y,z)=>{return addM(p,new T.BoxGeometry(w,h,d),c,x,y,z);};
+  const legC=o.legt||o.bot, footC=o.shoe!=null?o.shoe:o.skin;
+  /* 골반 */
+  cyl(hips,o.bot,.155*s,.135*s,.18*s,0,-.03*s,0);
+  /* 몸통(허리~가슴) */
+  const torso=new T.Group();hips.add(torso);
+  const tm=cyl(torso,o.top,.19*s,.15*s,.56*s,0,.28*s,0);tm.scale.z=.68;
+  if(o.belt!=null||true)box(torso,o.belt!=null?o.belt:0x3a2a1a,.34*s,.05*s,.16*s,0,.02*s,0);
+  if(o.shawl){const sh=cyl(torso,o.shawl,.17*s,.31*s,.36*s,0,.39*s,-.01*s);sh.scale.z=.82;}
+  if(o.scarf){sph(torso,o.scarf,.14*s,0,.8*s,-.07*s,1.08,.95,1.1);sph(torso,o.scarf,.1*s,0,.6*s,-.12*s,1.1,2.3,.7);}
+  /* 가슴(어깨선) */
+  const chest=new T.Group();chest.position.y=.49*s;torso.add(chest);
+  sph(chest,o.top,.095*s,-.2*s,0,0);sph(chest,o.top,.095*s,.2*s,0,0);
+  /* 목·머리 */
+  cyl(chest,o.skin,.05*s,.055*s,.1*s,0,.13*s,0);
+  const head=new T.Group();head.position.y=.29*s;chest.add(head);
+  sph(head,o.skin,.13*s,0,0,0,.95,1.1,1);
+  sph(head,o.hair,.138*s,0,.04*s,-.02*s,1.03,.92,1.05);
+  sph(head,o.hair,.11*s,0,.10*s,.045*s,1.1,.45,.8);
+  if(o.bun)sph(head,o.hair,.065*s,0,.18*s,-.09*s);
+  if(o.pony){const pc=cyl(head,o.hair,.02*s,.02*s,.12*s,0,.04*s,-.15*s);pc.rotation.x=.8;sph(head,o.hair,.06*s,0,-.12*s,-.2*s,.8,2.2,.8);}
+  sph(head,0x222222,.017*s,-.045*s,.02*s,.119*s);sph(head,0x222222,.017*s,.045*s,.02*s,.119*s);
+  sph(head,0xe8a0a0,.01*s,-.07*s,-.03*s,.112*s,1.6,1,.5);sph(head,0xe8a0a0,.01*s,.07*s,-.03*s,.112*s,1.6,1,.5);
+  sph(head,0xc05a5a,.013*s,0,-.04*s,.121*s,2.2,.5,.5);sph(head,o.skin,.012*s,0,-.005*s,.128*s,1,1,1.2);
+  if(o.earr){sph(head,0xe9b95c,.016*s,-.128*s,-.05*s,0);sph(head,0xe9b95c,.016*s,.128*s,-.05*s,0);
+    sph(head,0xe9b95c,.011*s,-.128*s,-.09*s,0);sph(head,0xe9b95c,.011*s,.128*s,-.09*s,0);}
+  if(o.neck){const tn=addM(chest,new T.TorusGeometry(.1*s,.01*s,6,14),0xe9b95c,0,.44*s,.03*s);tn.rotation.x=1.2;}
+  /* 팔: 어깨-팔꿈치-손목 */
+  const arm=sx=>{
+    const sh=new T.Group();sh.position.set(sx*.215*s,0,0);chest.add(sh);
+    const sc=o.bare?o.skin:o.top;
+    sph(sh,o.top,.047*s,0,0,0);
+    cyl(sh,sc,.052*s,.046*s,.255*s,0,-.1275*s,0);
+    const el=new T.Group();el.position.y=-.255*s;sh.add(el);
+    cyl(el,o.skin,.044*s,.034*s,.242*s,0,-.121*s,0);
+    sph(el,o.skin,.042*s,0,-.242*s,0);
+    return {sh,el};
+  };
+  /* 다리: 엉덩이-무릎-발목-발 */
+  const leg=sx=>{
+    const hp=new T.Group();hp.position.set(sx*.1*s,0,0);hips.add(hp);
+    cyl(hp,legC,.09*s,.075*s,.42*s,0,-.21*s,0);
+    const kn=new T.Group();kn.position.y=-.42*s;hp.add(kn);
+    sph(kn,legC,.065*s,0,0,0);
+    cyl(kn,legC,.068*s,.052*s,.39*s,0,-.195*s,0);
+    const an=new T.Group();an.position.y=-.39*s;kn.add(an);
+    box(an,footC,.1*s,.07*s,.25*s,0,-.035*s,.05*s);
+    return {hp,kn,an};
+  };
   const A1=arm(1),A2=arm(-1),L1=leg(1),L2=leg(-1);
-  J.shL=A1.sh;J.elL=A1.el;J.shR=A2.sh;J.elR=A2.el;
-  J.hpL=L1.hp;J.knL=L1.kn;J.hpR=L2.hp;J.knR=L2.kn;
-  return J;
+  const R={root,hips,torso,chest,head,s:s,floor:0,baseYaw:0,
+    shL:A1.sh,elL:A1.el,shR:A2.sh,elR:A2.el,
+    hpL:L1.hp,knL:L1.kn,anL:L1.an,hpR:L2.hp,knR:L2.kn,anR:L2.an};
+  const pr=(par,x,y,z,r,g)=>{const o=new T.Object3D();o.position.set(x*s,y*s,z*s);par.add(o);o.userData.r=r*s;o.userData.g=g;PROBE[g].push(o);return o;};
+  pr(R.anL,0,-.07,.175,0,'toe');pr(R.anL,0,-.07,-.075,0,'heel');
+  pr(R.anR,0,-.07,.175,0,'toe');pr(R.anR,0,-.07,-.075,0,'heel');
+  pr(R.knL,0,0,0,.065,'knee');pr(R.knR,0,0,0,.065,'knee');
+  pr(R.elL,0,-.242,0,.042,'hand');pr(R.elR,0,-.242,0,.042,'hand');
+  pr(R.head,0,.02,0,.14,'head');
+  pr(R.hips,0,-.12,0,0,'seat');
+  pr(R.torso,0,.28,-.15,0,'back');
+  R.own={};
+  ['toe','heel','knee','hand','head','seat','back'].forEach(g=>{R.own[g]=PROBE[g].slice(-(g==='toe'||g==='heel'||g==='knee'||g==='hand'?2:1));});
+  return R;
 }
-const TEACH=mkFig({s:1,skin:0xe9c9a3,hair:0x3a2a22,bun:true,top:0xb9a4e0,bot:0x6a5a8a,legt:0x4e4568});
-const STUD=mkFig({s:.86,skin:0xf2cdb0,hair:0x2a2024,long:true,top:0x8fc6b0,bot:0x4a5a6a,legt:0x3c4752});
-const FIGZ=111.0;
-const TPOS=new T.Vector3(OX-1.0,TH+.06,FIGZ),SPOS=new T.Vector3(OX+1.0,TH+.06,FIGZ);
-TEACH.root.position.copy(TPOS);STUD.root.position.copy(SPOS);
-TEACH.root.visible=STUD.root.visible=false;
+const TEACH=mkRig({s:1.1,skin:0xe9c9a3,hair:0x3a2a22,bun:true,top:0xb9a4e0,bot:0xa894d4,shawl:0xe8e0f8,earr:true});
+const HAYUN=mkRig({s:.96,skin:0xf0c0a0,hair:0x3a2a22,pony:true,top:0x6aa58a,bot:0x2f3a52,bare:true,shoe:0xf0c0a0});
+const RIGS=[TEACH,HAYUN];
+const T_IDLE=new T.Vector3(OX,TH+.08,118.6),S_IDLE=new T.Vector3(OX+6,TH+.1,110.6);
+const T_SPOT=new T.Vector3(OX-1.0,MATY,FIGZ),S_SPOT=new T.Vector3(OX+1.0,MATY,FIGZ);
+TEACH.idlePos=T_IDLE;TEACH.idleYaw=Math.PI;TEACH.idleFloor=TH+.08;
+HAYUN.idlePos=S_IDLE;HAYUN.idleYaw=0;HAYUN.idleFloor=TH+.1;
+TEACH.spot=T_SPOT;HAYUN.spot=S_SPOT;
+
 /* 수업용 매트 두 장 */
+const STUD_MATS=[];
 [[OX-1.0,0x7fb6a0],[OX+1.0,0xd79ab8]].forEach(q=>{
-  const m=new T.Mesh(new T.BoxGeometry(.86,.045,2.0),MB(q[1]));m.position.set(q[0],TH+.035,FIGZ);m.visible=false;YG.add(m);
+  const m=new T.Mesh(new T.BoxGeometry(.86,.045,2.0),MB(q[1]));m.position.set(q[0],TH+.035,FIGZ);m.visible=false;scene.add(m);
   STUD_MATS.push(m);
 });
 
-/* ---- 자세 사전 (각도: 도). tilt=몸통 기울기, hip=골반 높이 보정 ---- */
-const DEF={tilt:0,hip:0,ry:0,pel:0,spine:0,spineY:0,spineZ:0,head:0,
-  sLx:0,sLz:5,eL:4,sRx:0,sRz:5,eR:4,
-  hLx:0,hLz:2,kL:0,hRx:0,hRz:2,kR:0};
+/* ---- 자세 사전 ---- */
+const PDEF={t:0,s:0,h:0,hy:0,ty:0,rz:0,rt:0,
+  aL:{x:2,z:7,e:5},aR:{x:2,z:7,e:5},
+  lL:{x:0,z:2,k:0,f:0},lR:{x:0,z:2,k:0,f:0},g:'feet',ry:0};
+const merge=(a,b)=>{const o={};for(const k in a)o[k]=(a[k]&&typeof a[k]==='object')?merge(a[k],(b&&b[k])||{}):((b&&b[k]!=null)?b[k]:a[k]);for(const k in b)if(!(k in o))o[k]=b[k];return o;};
 const PS={
-  mountain:{sLz:6,eL:4,sRz:6,eR:4,hLz:2,hRz:2},
-  armsUp:{sLx:176,sLz:8,eL:-4,sRx:176,sRz:8,eR:-4,spine:-4,head:-6},
-  fold:{tilt:96,hip:-.02,spine:4,head:16,sLx:-96,sLz:4,eL:6,sRx:-96,sRz:4,eR:6},
-  halflift:{tilt:80,hip:-.03,spine:-14,head:-22,sLx:-68,sLz:5,eL:4,sRx:-68,sRz:5,eR:4},
-  plank:{tilt:90,hip:-.42,spine:-2,head:-16,sLx:-90,sLz:5,sRx:-90,sRz:5,hLx:-39,hRx:-39},
-  lowpush:{tilt:90,hip:-.5,spine:-2,head:-10,sLx:-78,sLz:6,eL:46,sRx:-78,sRz:6,eR:46,hLx:-42,hRx:-42},
-  cobra:{tilt:45,hip:-.84,spine:-18,head:-30,sLx:-52,sLz:8,eL:12,sRx:-52,sRz:8,eR:12,hLx:45,hLz:3,hRx:45,hRz:3},
-  child:{tilt:52,hip:-.6,spine:10,head:16,sLx:-136,sLz:6,eL:4,sRx:-136,sRz:6,eR:4,hLx:-52,hLz:6,kL:104,hRx:-52,hRz:6,kR:104},
-  cat:{tilt:90,hip:-.33,spine:16,head:18,sLx:-90,sLz:5,sRx:-90,sRz:5,hLx:-90,hLz:4,kL:90,hRx:-90,hRz:4,kR:90},
-  cow:{tilt:88,hip:-.33,spine:-16,head:-22,sLx:-88,sLz:5,sRx:-88,sRz:5,hLx:-88,hLz:4,kL:90,hRx:-88,hRz:4,kR:90},
-  downdog:{tilt:114,hip:.06,spine:-6,head:-4,sLx:-158,sLz:6,eL:2,sRx:-158,sRz:6,eR:2,hLx:-68,hLz:4,kL:8,hRx:-68,hRz:4,kR:8},
-  warrior:{hip:-.2,spine:-2,sLz:88,sRz:88,hLx:-6,hLz:30,kL:28,hRx:6,hRz:26,kR:4,head:-2},
-  butterfly:{hip:-.82,spine:4,sLx:-8,sLz:10,eL:2,sRx:-8,sRz:10,eR:2,hLx:-42,hLz:44,kL:108,hRx:-42,hRz:44,kR:108},
-  sit:{hip:-.82,spine:2,sLx:-38,sLz:16,eL:26,sRx:-38,sRz:16,eR:26,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
-  neckroll:{hip:-.82,spine:2,head:6,sLx:-20,sLz:26,eL:72,sRx:-20,sRz:26,eR:72,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
-  twist:{hip:-.8,spine:2,spineY:34,sLx:-30,sLz:20,eL:40,sRx:-30,sRz:20,eR:40,hLx:-72,hLz:30,kL:78,hRx:-72,hRz:30,kR:78},
-  knees:{tilt:-90,ry:90,hip:-.84,spine:6,head:14,sLx:-30,sLz:24,eL:78,sRx:-30,sRz:24,eR:78,hLx:-118,hLz:10,kL:108,hRx:-118,hRz:10,kR:108},
-  supine:{tilt:-90,ry:90,hip:-.84,sLz:34,sRz:34,hLz:8,hRx:0,hRz:8,kL:4,kR:4},
-  suptwist:{tilt:-90,ry:90,hip:-.84,head:14,sLz:58,sRz:58,hLx:-70,hLz:8,kL:86,hRx:-70,hRz:8,kR:86}
+ mountain:{},
+ armsUp:{t:-5,s:-3,h:-9,aL:{x:166,z:9,e:6},aR:{x:166,z:9,e:6}},
+ fold:{t:86,s:9,h:12,aL:{x:6,z:4,e:10},aR:{x:6,z:4,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
+ halflift:{t:52,s:-16,h:-20,aL:{x:58,z:5,e:10},aR:{x:58,z:5,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
+ plank:{cam:{dy:2.2,dz:4.0,ly:.55},t:73,s:-4,h:-24,aL:{x:0,z:4,e:0},aR:{x:0,z:4,e:0},lL:{x:-74,z:2,k:0,f:55},lR:{x:-74,z:2,k:0,f:55},g:'handsFeet'},
+ lowpush:{cam:{dy:2.2,dz:4.0,ly:.55},t:82,s:4,h:-10,aL:{x:4,z:5,e:62},aR:{x:4,z:5,e:62},lL:{x:-72,z:2,k:0,f:50},lR:{x:-72,z:2,k:0,f:50},g:'handsFeet'},
+ cobra:{cam:{dy:2.3,dz:4.0,ly:.55},t:38,s:-15,h:-28,aL:{x:12,z:8,e:18},aR:{x:12,z:8,e:18},lL:{x:-86,z:3,k:0,f:90},lR:{x:-86,z:3,k:0,f:90},g:'kneesHands'},
+ child:{cam:{dy:2.5,dz:4.0,ly:.62},t:94,s:6,h:-4,aL:{x:78,z:9,e:10},aR:{x:78,z:9,e:10},lL:{x:68,z:7,k:150,f:90},lR:{x:68,z:7,k:150,f:90},g:'kneesHands'},
+ cat:{cam:{dy:2.4,dz:4.0,ly:.6},t:86,s:13,h:14,aL:{x:0,z:4,e:10},aR:{x:0,z:4,e:10},lL:{x:0,z:3,k:90,f:90},lR:{x:0,z:3,k:90,f:90},g:'kneesHands'},
+ cow:{cam:{dy:2.4,dz:4.0,ly:.6},t:84,s:-15,h:-20,aL:{x:0,z:4,e:10},aR:{x:0,z:4,e:10},lL:{x:0,z:3,k:90,f:90},lR:{x:0,z:3,k:90,f:90},g:'kneesHands'},
+ downdog:{t:138,s:-8,h:-32,aL:{x:2,z:5,e:0},aR:{x:2,z:5,e:0},lL:{x:-2,z:2,k:3},lR:{x:-2,z:2,k:3},g:'handsFeet'},
+ warrior:{t:2,s:-1,h:-1,aL:{x:0,z:86,e:4},aR:{x:0,z:86,e:4},lL:{x:58,z:12,k:52},lR:{x:-50,z:14,k:8,f:75}},
+ butterfly:{t:10,s:4,aL:{x:40,z:16,e:52},aR:{x:40,z:16,e:52},lL:{x:55,z:52,k:162,f:75},lR:{x:55,z:52,k:162,f:75},g:'seat'},
+ sit:{t:8,s:2,aL:{x:38,z:13,e:68},aR:{x:38,z:13,e:68},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
+ neckroll:{t:8,s:2,h:6,hy:16,aL:{x:22,z:26,e:70},aR:{x:22,z:26,e:70},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
+ twist:{t:8,s:3,ty:32,aL:{x:30,z:22,e:46},aR:{x:30,z:22,e:46},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
+ knees:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:16,aL:{x:150,z:16,e:60},aR:{x:150,z:16,e:60},lL:{x:190,z:12,k:110,f:0},lR:{x:190,z:12,k:110,f:0},g:'back'},
+ supine:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-4,aL:{x:0,z:80,e:6},aR:{x:0,z:80,e:6},lL:{x:0,z:9,k:3},lR:{x:0,z:9,k:3},g:'back'},
+ suptwist:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-8,ty:-18,aL:{x:0,z:74,e:10},aR:{x:0,z:74,e:10},lL:{x:172,z:-34,k:110},lR:{x:172,z:-28,k:116},g:'back'},
+ lotus:{t:6,s:2,aL:{x:32,z:30,e:66},aR:{x:32,z:30,e:66},lL:{x:74,z:56,k:162,f:75},lR:{x:74,z:56,k:162,f:75},g:'seat'},
+ tree:{t:0,s:0,aL:{x:168,z:9,e:8},aR:{x:168,z:9,e:8},lL:{x:0,z:2,k:0},lR:{x:10,y:60,z:20,k:120,f:20},g:'feet'}
 };
-const pose=k=>Object.assign({},DEF,PS[k]||{});
-
-function applyPose(J,p,t){
-  J.root.rotation.y=p.ry*D2R;
-  J.tilt.rotation.x=p.tilt*D2R;
-  J.tilt.position.y=J.HIP+p.hip;
-  J.body.rotation.x=p.pel*D2R;
-  J.chest.rotation.set(p.spine*D2R,p.spineY*D2R,p.spineZ*D2R,'YXZ');
-  J.head.rotation.set(p.head*D2R,0,0,'YXZ');
-  J.shL.rotation.set(p.sLx*D2R,0,p.sLz*D2R,'YXZ');
-  J.shR.rotation.set(p.sRx*D2R,0,-p.sRz*D2R,'YXZ');
-  J.elL.rotation.x=p.eL*D2R;J.elR.rotation.x=p.eR*D2R;
-  J.hpL.rotation.set(p.hLx*D2R,0,p.hLz*D2R,'YXZ');
-  J.hpR.rotation.set(p.hRx*D2R,0,-p.hRz*D2R,'YXZ');
-  J.knL.rotation.x=p.kL*D2R;J.knR.rotation.x=p.kR*D2R;
-  const b=1+.013*Math.sin(t*1.55);
-  J.chest.scale.set(b,1+(b-1)*1.7,b);
+function poseObj(k){return merge(PDEF,PS[k]||{});}
+function flatPose(p){
+  const o={t:p.t||0,s:p.s||0,h:p.h||0,hy:p.hy||0,ty:p.ty||0,ry:p.ry||0,rz:p.rz||0,rt:p.rt||0};
+  ['aL','aR'].forEach(a=>{o[a+'x']=(p[a]||{}).x||0;o[a+'z']=(p[a]||{}).z||0;o[a+'e']=(p[a]||{}).e||0;});
+  ['lL','lR'].forEach(a=>{o[a+'x']=(p[a]||{}).x||0;o[a+'z']=(p[a]||{}).z||0;o[a+'k']=(p[a]||{}).k||0;o[a+'f']=(p[a]||{}).f||0;o[a+'y']=(p[a]||{}).y||0;});
+  o.g=p.g||'feet';return o;
 }
-function lerpPose(cur,tgt,k){for(const key in tgt){if(cur[key]==null)cur[key]=tgt[key];else cur[key]+=(tgt[key]-cur[key])*k;}}
+function lerpFlat(cur,tgt,k){for(const key in tgt){if(typeof tgt[key]==='number'){if(cur[key]==null)cur[key]=tgt[key];else cur[key]+=(tgt[key]-cur[key])*k;}else cur[key]=tgt[key];}}
+function applyFlat(R,p,t){
+  const s=R.s,phi=(p.t+p.s)*D2R;
+  R.root.rotation.set((p.rt||0)*D2R,R.baseYaw+(p.ry||0)*D2R,(p.rz||0)*D2R,'YXZ');
+  R.torso.rotation.set(p.t*D2R,p.ty*D2R,0,'YXZ');
+  R.chest.rotation.set(p.s*D2R,0,0,'YXZ');
+  R.head.rotation.set(p.h*D2R,p.hy*D2R,0,'YXZ');
+  [['L',1],['R',-1]].forEach(([k,m])=>{
+    const sh=R['sh'+k],el=R['el'+k],hp=R['hp'+k],kn=R['kn'+k],an=R['an'+k];
+    sh.rotation.set(-(p['a'+k+'x']*D2R)-phi,0,m*(p['a'+k+'z']*D2R));
+    el.rotation.set(-(p['a'+k+'e']*D2R),0,0);
+    hp.rotation.set(-(p['l'+k+'x']*D2R),m*(p['l'+k+'y']*D2R),m*(p['l'+k+'z']*D2R));
+    kn.rotation.set((p['l'+k+'k'])*D2R,0,0);
+    an.rotation.set((p['l'+k+'f'])*D2R,0,0);
+  });
+  const b=1+.012*Math.sin(t*1.55);
+  R.chest.scale.set(b,1+(b-1)*1.7,b);
+}
+const GSET={
+ feet:['toe','heel'],seat:['seat'],knees:['knee','toe'],handsFeet:['hand','toe','heel'],
+ kneesHands:['knee','hand','head','toe'],back:['back','seat','head','heel'],all:['toe','heel','knee','hand','head','seat','back']
+};
+function groundRig(R,g,t){
+  const set=GSET[g]||GSET.feet;
+  R.root.position.y=0;
+  let min=1e9;
+  set.forEach(k=>R.own[k].forEach(o=>{o.getWorldPosition(V3);const y=V3.y-o.userData.r;if(y<min)min=y;}));
+  const target=(R.floor||0)-min;
+  if(R.lift==null||t==null)R.lift=target;
+  else R.lift+=(target-R.lift)*(1-Math.exp(-t*7));
+  R.root.position.y=R.lift;
+}
+function setFig(R,pos,yaw,floor,poseKey,instant){
+  R.root.position.x=pos.x;R.root.position.z=pos.z;
+  R.baseYaw=yaw;R.floor=floor;
+  R.target=flatPose(poseObj(poseKey));
+  if(instant||!R.cur){R.cur=R.target;R.lift=null;}
+  R.idlePose=poseKey;
+  applyFlat(R,R.cur,R.t||0);groundRig(R,R.cur.g,null);
+}
+/* 처음엔 원래 있던 자리에서 원래 모습(선생님은 가부좌, 하윤은 나무 자세)으로 */
+TEACH.t=0;HAYUN.t=0;
+setFig(TEACH,T_IDLE,Math.PI,TH+.08,'lotus',true);
+setFig(HAYUN,S_IDLE,0,TH+.1,'tree',true);
 
 const ROUTINES=[
  {id:'sun',emoji:'☀️',name:'태양 경배 플로우',sub:'수리야 나마스카라',len:'약 4분',
   desc:'아침에 몸을 깨우는 아홉 동작. 호흡에 맞춰 이어서 움직여요.',
   steps:[
    {p:'mountain',n:'산 자세',s:24,br:'코로 깊게',
-    a:'두 발을 골반 너비로 놓고 서 보세요. 정수리가 하늘로 끌려 올라간다고 생각해요.',
+    a:'양발을 골반 너비로 놓고 서 보세요. 정수리가 하늘로 끌려 올라간다고 생각해요.',
     b:'어깨를 한 번 올렸다 툭 내려놓고, 코로 길게 숨을 쉬어요.'},
    {p:'armsUp',n:'팔 들어 올리기',s:18,br:'들이쉬며 위로',
-    a:'숨을 마시며 양팔을 하늘로 들어요. 손끝보다 등줄기가 길어지는 느낌으로요.',
+    a:'숨을 마시며 두 팔을 앞쪽으로 크게 돌려 하늘로 들어요. 손끝보다 등줄기가 길어지는 느낌으로요.',
     b:'갈비뼈가 들리지 않게 배를 가볍게 잡아 주세요.'},
    {p:'fold',n:'서서 숙이기',s:22,br:'내쉬며 앞으로',
-    a:'숨을 내쉬며 상체를 앞으로 내려요. 무릎은 조금 굽혀도 괜찮아요.',
+    a:'숨을 내쉬며 상체를 앞으로 내려요. 양발은 매트에 붙이고 무릎은 조금 굽혀도 괜찮아요.',
     b:'목의 힘을 빼고, 머리는 아래로 늘어뜨려요.'},
    {p:'halflift',n:'반쯤 일어나기',s:18,br:'들이쉬며 길게',
     a:'숨을 마시며 등을 평평하게 펴고 반쯤 올라와요. 손은 정강이에 가볍게 둬요.',
     b:'가슴을 앞으로 내민다는 느낌이면 충분해요.'},
    {p:'plank',n:'플랭크',s:22,br:'숨을 고르게',
-    a:'두 손을 어깨 아래에 두고 발을 뒤로 보내요. 머리부터 발끝까지 한 줄로요.',
+    a:'두 손을 어깨 아래에 두고 양발을 뒤로 보내요. 머리부터 발끝까지 한 줄로요.',
     b:'배에 힘을 주고, 엉덩이가 떨어지지 않게 해요.'},
    {p:'lowpush',n:'낮은 자세',s:20,br:'천천히 내쉬며',
     a:'팔꿈치를 몸 가까이 접으며 천천히 내려와요. 몸은 매트에서 손바닥 하나만큼 떠 있어요.',
@@ -1091,7 +1171,7 @@ const ROUTINES=[
     a:'엉덩이를 뒤꿈치에 앉히고 이마를 매트에 둬요. 두 팔은 앞으로 길게 뻗어요.',
     b:'숨을 내쉬며 등을 넓게 부풀린다고 생각해요.'},
    {p:'mountain',n:'다시 산 자세',s:24,br:'자연스러운 호흡',
-    a:'천천히 일어나 두 발로 서요. 방금 지나온 호흡을 그대로 느껴 봐요.',
+    a:'천천히 일어나 양발로 서요. 방금 지나온 호흡을 그대로 느껴 봐요.',
     b:'수고했어요. 오늘 몸이 어땠는지 한 단어로 떠올려 봐요.'}
   ]},
  {id:'hatha',emoji:'🌊',name:'하타 이완 플로우',sub:'어깨·골반',len:'약 4분',
@@ -1110,10 +1190,10 @@ const ROUTINES=[
     a:'손바닥을 밀어 엉덩이를 높이 올려요. 등이 일직선이 되도록 무릎을 조금 굽혀도 돼요.',
     b:'발뒤꿈치를 바닥으로 밀어 내려 종아리를 더 길게 해요.'},
    {p:'warrior',n:'전사 자세',s:34,br:'힘찬 호흡',
-    a:'두 발을 넓게 벌리고 앞발 무릎을 굽혀요. 두 팔을 옆으로 벌려 시선은 앞쪽 손끝에 둬요.',
+    a:'양발을 넓게 벌리고 앞발 무릎을 굽혀요. 두 팔을 옆으로 벌려 시선은 앞쪽 손끝에 둬요.',
     b:'무릎이 발목보다 앞으로 넘어가지 않게 해요.'},
    {p:'butterfly',n:'나비 자세',s:38,br:'내쉬며 무릎을 내려',
-    a:'두 발바닥을 맞대고 무릎을 옆으로 열어요. 등을 길게 펴고 숨을 내쉬며 무릎을 조금씩 내려요.',
+    a:'양발 바닥을 맞대고 무릎을 옆으로 열어요. 등을 길게 펴고 숨을 내쉬며 무릎을 조금씩 내려요.',
     b:'반드시 무릎이 바닥에 닿아야 하는 건 아니에요.'},
    {p:'twist',n:'앉아서 비틀기',s:34,br:'내쉬며 돌아가고',
     a:'숨을 내쉬며 상체를 한 쪽으로 돌려 보세요. 손은 무릎 바깥쪽에 가볍게 둬요.',
@@ -1149,23 +1229,25 @@ const ROUTINES=[
 /* ---- 하단 자막 바 ---- */
 const ysub=$('#ysub'),elR=$('#ysR'),elName=$('#ysName'),elLine=$('#ysLine'),elProg=$('#ysProg'),
       elTime=$('#ysTime'),elBreath=$('#ysBreath'),elGuide=$('#ysGuide'),elBar=$('#ysBar'),elPause=$('#ysPause');
-const UPV=new T.Vector3(0,1,0),YCAM=new T.Vector3(),YLOOK=new T.Vector3(),LKM=new T.Matrix4(),
-      QY=new T.Quaternion(),QF=new T.Quaternion(),EF=new T.Euler(0,0,0,'YXZ'),
-      FPV=new T.Vector3(),FROM_POS=new T.Vector3(),FROM_Q=new T.Quaternion();
 
 YOR={
-  routines:ROUTINES,active:false,paused:false,ri:0,si:0,el:0,cur:{},stu:{},tgt:null,
-  camTune:{dx:0,dy:1.78,dz:4.35,lx:0,ly:.9,lz:0,fovM:80,fovD:48},
-  said2:false,shown:-1,_st:null,camInit:false,blend:0,
+  routines:ROUTINES,active:false,paused:false,ri:0,si:0,el:0,cur:null,tgt:null,
+  camTune:{dx:0,dy:1.82,dz:4.6,lx:0,ly:.95,lz:0,fovM:80,fovD:48},
+  said2:false,shown:-1,_st:null,camInit:false,blend:0,saved:null,
   start(i){
     if(this.active)return;
     const R=this.routines[i];if(!R)return;
     this.active=true;this.paused=false;this.ri=i;this.si=0;this.el=0;
     this.camInit=false;this.blend=0;this.said2=false;this.shown=-1;this._st=null;
+    this.saved={px,pz,yaw,pitch,eyeY,fov:cam.fov,pos:cam.position.clone(),quat:cam.quaternion.clone()};
     const st=R.steps[0];
-    this.tgt=pose(st.p);this.cur=pose(st.p);this.stu=pose(st.p);
-    TEACH.root.visible=STUD.root.visible=true;STUD_MATS.forEach(m=>m.visible=true);
-    applyPose(TEACH,this.cur,0);applyPose(STUD,this.stu,.6);
+    this.cur=flatPose(poseObj(st.p));this.tgt=Object.assign({},this.cur);
+    RIGS.forEach((R2,k)=>{
+      R2.baseYaw=0;R2.floor=MATY;R2.lift=null;R2.cur=Object.assign({},this.cur);R2.target=this.tgt;
+      R2.root.position.x=R2.spot.x;R2.root.position.z=R2.spot.z;
+      applyFlat(R2,R2.cur,0);groundRig(R2,R2.cur.g,null);
+    });
+    STUD_MATS.forEach(m=>m.visible=true);
     ysub.hidden=false;
     elR.textContent=R.emoji+' '+R.name;
     elName.textContent=st.n;elProg.textContent='1 / '+R.steps.length;
@@ -1176,7 +1258,7 @@ YOR={
     closeSheet();resetScroll();
     if(soundOn)bowl();
     this.speak(st.a);
-    toast('선생님과 하윤이의 시연이 시작돼요. 자막을 따라 천천히 움직여 보세요.');
+    toast('선생님과 하윤의 시연이 시작돼요. 자막을 따라 천천히 움직여 보세요.');
   },
   speak(txt){
     if(!soundOn||!txt)return;
@@ -1203,21 +1285,36 @@ YOR={
     if(i>=R.steps.length){this.stop(true);return;}
     this.si=i;this.el=0;this.said2=false;this.shown=-1;
     const st=R.steps[i];
-    this.tgt=pose(st.p);this._st=null;
+    this.tgt=flatPose(poseObj(st.p));this._st=null;
+    RIGS.forEach(R2=>{R2.target=this.tgt;});
     elName.textContent=st.n;elProg.textContent=(i+1)+' / '+R.steps.length;
     elLine.textContent='';elBar.style.width='0%';
     if(soundOn)bowl();
     this.speak(st.a);
   },
   next(){if(!this.active)return;this.stepTo(this.si+1);},
-  settle(){if(this.tgt){Object.assign(this.cur,this.tgt);Object.assign(this.stu,this.tgt);}},
+  settle(){
+    if(!this.tgt)return;
+    this.cur=Object.assign({},this.tgt);
+    RIGS.forEach(R2=>{R2.cur=Object.assign({},this.tgt);R2.target=this.tgt;R2.lift=null;applyFlat(R2,R2.cur,0);groundRig(R2,R2.cur.g,null);});
+  },
   stop(done){
     if(!this.active)return;
     this.active=false;this.paused=false;this._st=null;
     ysub.hidden=true;this.hush();
-    TEACH.root.visible=STUD.root.visible=false;STUD_MATS.forEach(m=>m.visible=false);
+    STUD_MATS.forEach(m=>m.visible=false);
+    /* 원래 자리·원래 모습으로 되돌린다 */
+    setFig(TEACH,T_IDLE,Math.PI,TH+.08,'lotus',true);
+    setFig(HAYUN,S_IDLE,0,TH+.1,'tree',true);
+    TEACH.t=HAYUN.t=0;
     $('#joy').style.display='';hsLayer.style.display='';
-    FROM_POS.copy(cam.position);FROM_Q.copy(cam.quaternion);this.blend=1;
+    /* 루틴 시작 직전에 보던 시점으로 정확히 복원 */
+    const sv=this.saved;
+    if(sv){
+      px=sv.px;pz=sv.pz;yaw=sv.yaw;pitch=sv.pitch;eyeY=sv.eyeY;
+      FROM_POS.copy(cam.position);FROM_Q.copy(cam.quaternion);FROM_FOV=cam.fov;
+      TO_FOV=sv.fov;TO_Q.copy(sv.quat);this.blend=1;
+    }
     toast(done?'루틴을 마쳤어요. 몸이 어떤지 잠시 느껴 보세요.':'루틴을 멈췄어요. 언제든 다시 시작할 수 있어요.');
   },
   frame(dt,t){
@@ -1227,13 +1324,15 @@ YOR={
       this.el+=dt;
       if(this.el>=st.s){this.stepTo(this.si+1);return;}
     }
-    if(this._st!==st){this._st=st;this.tgt=pose(st.p);elName.textContent=st.n;elProg.textContent=(this.si+1)+' / '+R.steps.length;}
-    const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*1.8);
-    if(this.tgt)lerpPose(this.cur,this.tgt,k);
-    lerpPose(this.stu,this.cur,k2);
-    applyPose(TEACH,this.cur,t);
-    applyPose(STUD,this.stu,t+.7);
-    /* 자막 */
+    if(this._st!==st){this._st=st;this.tgt=flatPose(poseObj(st.p));RIGS.forEach(R2=>{R2.target=this.tgt;});elName.textContent=st.n;elProg.textContent=(this.si+1)+' / '+R.steps.length;}
+    const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*1.9);
+    if(this.cur)lerpFlat(this.cur,this.tgt,k);
+    RIGS.forEach((R2,i)=>{
+      if(!R2.cur)return;
+      lerpFlat(R2.cur,this.cur,i?k2:k);
+      applyFlat(R2,R2.cur,t+(i?.7:0));
+      groundRig(R2,R2.cur.g,dt);
+    });
     const rem=Math.max(0,Math.ceil(st.s-this.el));
     elTime.textContent=(rem>=60?Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0'):'00:'+String(rem).padStart(2,'0'));
     const cyc=this.el%12;
@@ -1245,9 +1344,16 @@ YOR={
     if(n!==this.shown){this.shown=n;elLine.textContent=txt.slice(0,n);}
     if(!this.said2&&this.el>=st.s*.54){this.said2=true;if(st.b)this.speak(st.b);}
   },
+  camNowTarget(){
+    const st=this.routines[this.ri]&&this.routines[this.ri].steps[this.si];
+    const c=(st&&PS[st.p]&&PS[st.p].cam)||null;
+    return Object.assign({dx:0,dy:1.82,dz:4.6,lx:0,ly:.95,lz:0},c||{});
+  },
   cam(dt,fx,fy,fz,fpitch,fyaw){
     const asp=(stageEl.clientWidth||390)/(stageEl.clientHeight||600);
     if(this.active){
+      if(!this.lockCam){const tgt=this.camNowTarget();const ck=1-Math.exp(-dt*3.0);
+        for(const k in tgt)this.camTune[k]+=(tgt[k]-this.camTune[k])*ck;}
       const Q=this.camTune;
       YCAM.set(OX+Q.dx,TH+Q.dy,FIGZ+Q.dz);
       YLOOK.set(OX+Q.lx,TH+Q.ly,FIGZ+Q.lz);
@@ -1265,14 +1371,28 @@ YOR={
     if(this.blend>0){
       this.blend=Math.max(0,this.blend-dt/0.9);
       const u=1-this.blend;
-      EF.set(fpitch,fyaw,0,'YXZ');QF.setFromEuler(EF);FPV.set(fx,fy,fz);
-      cam.position.lerpVectors(FROM_POS,FPV,u);
-      cam.quaternion.slerpQuaternions(FROM_Q,QF,u);
+      cam.position.lerpVectors(FROM_POS,FPV.set(fx,fy,fz),u);
+      cam.quaternion.slerpQuaternions(FROM_Q,TO_Q,u);
+      if(Math.abs(cam.fov-TO_FOV)>.02){cam.fov+=(TO_FOV-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();}
+      if(this.blend===0){cam.position.set(fx,fy,fz);cam.quaternion.copy(TO_Q);cam.fov=TO_FOV;cam.updateProjectionMatrix();}
       return true;
     }
     return false;
   }
 };
+const UPV=new T.Vector3(0,1,0),YCAM=new T.Vector3(),YLOOK=new T.Vector3(),LKM=new T.Matrix4(),
+      QY=new T.Quaternion(),FROM_Q=new T.Quaternion(),TO_Q=new T.Quaternion(),
+      FPV=new T.Vector3(),FROM_POS=new T.Vector3();
+let FROM_FOV=74,TO_FOV=74;
+/* 원래 자리에서의 숨쉬기 */
+ANIM.push(t=>{
+  if(YOR&&YOR.active)return;
+  RIGS.forEach((R,i)=>{
+    const b=1+.014*Math.sin(t*1.1+i);
+    R.chest.scale.set(b,1+(b-1)*1.6,b);
+    R.root.rotation.z=.012*Math.sin(t*.7+i*2);
+  });
+});
 elPause.addEventListener('click',()=>YOR.toggle());
 $('#ysNext').addEventListener('click',()=>YOR.next());
 $('#ysEnd').addEventListener('click',()=>YOR.stop(false));
@@ -1879,9 +1999,7 @@ try{
       const m=new T.Mesh(personGeo(o,'seat'),VM);m.position.set(q[0],wy+.58-.42*q[2],101.75);m.rotation.y=Math.PI;scene.add(m);});
     HB.push([35,101.8,11,0,1.2]);}
   /* ---- 요가원: 나무 자세 수련생 ---- */
-  {const yo={s:.96,skin:0xf0c0a0,hair:0x3a2a22,hs:'pony',top:0x6aa58a,bot:0x2f3a52,bare:true,shoe:0xf0c0a0};
-   const ym=new T.Mesh(personGeo(yo,'tree'),VM);ym.position.set(OX+6,TH+.1,110.6);scene.add(ym);
-   ANIM.push(t=>{ym.rotation.z=.025*Math.sin(t*.7);ym.scale.y=1+.008*Math.sin(t*1.2);});
+  {
    const YP={id:'yogi',title:'하윤과 수다 떨기',who:'하윤',greet:'안녕하세요. 쉿, 지금 나무 자세 중이에요. 흔들려도 괜찮아요, 바람 부는 나무니까요. 편하게 말 걸어 주세요.',chips:['균형 잡는 요령이 있어요?','요가를 시작한 계기가 뭐예요?','호흡이 흐트러질 땐 어떻게 해요?'],
      sys:'당신은 요가원에서 나무 자세를 수련 중인 5년 차 수련생 하윤입니다. 20대 후반, 차분하고 유머 있는 성격. 균형 자세와 호흡 이어 가기, 흔들림을 받아들이는 마음가짐에 대해 경험담 위주로 이야기하며, 전문 지도자가 아니라 같이 수련하는 친구의 입장에서 말합니다. 통증이나 질환이 있으면 무리하지 말라고 하고 전문가 상담을 권합니다. 말투는 편안하고 다정한 존댓말입니다.',fb:'앗, 균형 잃을 뻔했어요. 한 번만 더 말씀해 주실래요?'};
    INT['하윤 · 나무 자세 수련생']='temple';
@@ -1889,8 +2007,6 @@ try{
   /* ---- 요가 선생님, 타로술사: 더 사실적으로 ---- */
   {const M=REF.M,rd=REF.rd,Tg=REF.Tg;
    M.children.forEach((c,i)=>{if(i>0)c.visible=false;});
-   const ym=new T.Mesh(personGeo({s:1.1,skin:0xe9c9a3,hair:0x3a2a22,hs:'bun',top:0xb9a4e0,bot:0xa894d4,shawl:0xe8e0f8,earr:true},'lotus'),VM);ym.position.set(0,-.02,0);M.add(ym);
-   ANIM.push(t=>{ym.scale.y=1+.012*Math.sin(t*1.1);});
    rd.children.forEach(c=>c.visible=false);rd.position.x=.55;
    const tm=new T.Mesh(personGeo({s:1.2,skin:0xe6c7a5,hair:0x1a1420,hs:'long',top:0x4a3a7a,bot:0x3a2a5a,shawl:0x6a3d8f,scarf:0x7a4aa8,earr:true,neck:true,pose:'tableL'},'lotus'),VM);rd.add(tm);
    ANIM.push(t=>{tm.scale.y=1+.01*Math.sin(t*1.3);});
