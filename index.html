@@ -1087,8 +1087,8 @@ const PS={
  knees:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:16,aL:{x:120,z:22,e:95},aR:{x:120,z:22,e:95},lL:{x:190,z:12,k:110,f:0},lR:{x:190,z:12,k:110,f:0},g:'back'},
  supine:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-4,aL:{x:0,z:80,e:6},aR:{x:0,z:80,e:6},lL:{x:0,z:9,k:3},lR:{x:0,z:9,k:3},g:'back'},
  suptwist:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-8,ty:-18,aL:{x:0,z:74,e:10},aR:{x:0,z:74,e:10},lL:{x:172,z:-34,k:110},lR:{x:172,z:-28,k:116},g:'back'},
- lotus:{t:6,s:2,aL:{x:32,z:30,e:66},aR:{x:32,z:30,e:66},lL:{x:74,z:56,k:162,f:75},lR:{x:74,z:56,k:162,f:75},g:'seat'},
- tree:{t:0,s:0,aL:{x:168,z:9,e:8},aR:{x:168,z:9,e:8},lL:{x:0,z:2,k:0},lR:{x:10,y:60,z:20,k:120,f:20},g:'feet'}
+ lotus:{t:6,s:2,aL:{x:14,z:20,e:46},aR:{x:14,z:20,e:46},lL:{x:74,z:56,k:162,f:75},lR:{x:74,z:56,k:162,f:75},g:'seat'},
+ tree:{t:0,s:0,aL:{x:175,z:-8,e:6},aR:{x:175,z:-8,e:6},lL:{x:0,z:2,k:0},lR:{x:10,y:60,z:20,k:120,f:20},g:'feet'}
 };
 function poseObj(k){return merge(PDEF,PS[k]||{});}
 function flatPose(p){
@@ -1137,10 +1137,33 @@ function setFig(R,pos,yaw,floor,poseKey,instant){
   R.idlePose=poseKey;
   applyFlat(R,R.cur,R.t||0);groundRig(R,R.cur.g,null);
 }
+/* 루틴 시작 직전 상태를 통째로 찍어 두었다가 종료 때 그대로 되돌린다 */
+const JN=['hips','torso','chest','head','shL','elL','shR','elR','hpL','knL','anL','hpR','knR','anR'];
+function snapRig(R){
+  const j={};
+  JN.forEach(k=>{const q=R[k];j[k]=[q.rotation.x,q.rotation.y,q.rotation.z,q.rotation.order];});
+  return {p:[R.root.position.x,R.root.position.y,R.root.position.z],
+    r:[R.root.rotation.x,R.root.rotation.y,R.root.rotation.z,R.root.rotation.order],
+    cs:[R.chest.scale.x,R.chest.scale.y,R.chest.scale.z],j:j,
+    cur:R.cur?Object.assign({},R.cur):null,yaw:R.baseYaw,floor:R.floor,lift:R.lift,pose:R.idlePose};
+}
+function applySnap(R,s){
+  R.root.position.set(s.p[0],s.p[1],s.p[2]);
+  R.root.rotation.set(s.r[0],s.r[1],s.r[2],s.r[3]);
+  R.chest.scale.set(s.cs[0],s.cs[1],s.cs[2]);
+  JN.forEach(k=>{const q=R[k],v=s.j[k];q.rotation.set(v[0],v[1],v[2],v[3]);});
+  if(s.cur){R.cur=Object.assign({},s.cur);R.target=R.cur;}
+  R.baseYaw=s.yaw;R.floor=s.floor;R.lift=s.lift;R.idlePose=s.pose;R.t=0;
+  R.restCur=R.cur;
+}
 /* 처음엔 원래 있던 자리에서 원래 모습(선생님은 가부좌, 하윤은 나무 자세)으로 */
-TEACH.t=0;HAYUN.t=0;
-setFig(TEACH,T_IDLE,Math.PI,TH+.08,'lotus',true);
-setFig(HAYUN,S_IDLE,0,TH+.1,'tree',true);
+function resetRigs(){
+  setFig(TEACH,T_IDLE,Math.PI,TH+.08,'lotus',true);
+  setFig(HAYUN,S_IDLE,0,TH+.1,'tree',true);
+  TEACH.t=HAYUN.t=0;
+  RIGS.forEach(R=>{R.restCur=R.cur;});
+}
+resetRigs();
 
 const ROUTINES=[
  {id:'sun',emoji:'☀️',name:'태양 경배 플로우',sub:'수리야 나마스카라',len:'약 4분',
@@ -1240,6 +1263,7 @@ YOR={
     this.active=true;this.paused=false;this.ri=i;this.si=0;this.el=0;
     this.camInit=false;this.blend=0;this.said2=false;this.shown=-1;this._st=null;
     this.saved={px,pz,yaw,pitch,eyeY,fov:cam.fov,pos:cam.position.clone(),quat:cam.quaternion.clone()};
+    this.snap={TEACH:snapRig(TEACH),HAYUN:snapRig(HAYUN)};
     const st=R.steps[0];
     this.cur=flatPose(poseObj(st.p));this.tgt=Object.assign({},this.cur);
     RIGS.forEach((R2,k)=>{
@@ -1303,10 +1327,10 @@ YOR={
     this.active=false;this.paused=false;this._st=null;
     ysub.hidden=true;this.hush();
     STUD_MATS.forEach(m=>m.visible=false);
-    /* 원래 자리·원래 모습으로 되돌린다 */
-    setFig(TEACH,T_IDLE,Math.PI,TH+.08,'lotus',true);
-    setFig(HAYUN,S_IDLE,0,TH+.1,'tree',true);
-    TEACH.t=HAYUN.t=0;
+    /* 루틴 시작 직전에 찍어 둔 스냅샷으로 원래 자리·자세를 그대로 되돌린다 */
+    const sn=this.snap;this.snap=null;
+    if(sn){applySnap(TEACH,sn.TEACH);applySnap(HAYUN,sn.HAYUN);}
+    else resetRigs();
     $('#joy').style.display='';hsLayer.style.display='';
     /* 루틴 시작 직전에 보던 시점으로 정확히 복원 */
     const sv=this.saved;
@@ -1387,6 +1411,8 @@ let FROM_FOV=74,TO_FOV=74;
 /* 원래 자리에서의 숨쉬기 */
 ANIM.push(t=>{
   if(YOR&&YOR.active)return;
+  /* 어떤 경로로 요가가 끝났어도, 요가 중이 아니면 원래 자리·자세로 자동 복구 */
+  if(RIGS.some(R=>R.restCur&&R.cur!==R.restCur))resetRigs();
   RIGS.forEach((R,i)=>{
     const b=1+.014*Math.sin(t*1.1+i);
     R.chest.scale.set(b,1+(b-1)*1.6,b);
@@ -2426,7 +2452,7 @@ try{
 /* ---------- 시트 ---------- */
 const back=$('#back');let openId=null,lastFocus=null;
 function openSheet(id){
-  if(YOR&&YOR.active&&id!=='shYoga')YOR.stop(false);
+  if(YOR&&YOR.active)YOR.stop(false);
   if(openId)closeSheet();
   lastFocus=document.activeElement;openId=id;$('#'+id).classList.add('on');back.classList.add('on');
   if(id==='shBible')showVerse(true);
