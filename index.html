@@ -77,7 +77,10 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .msg{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;line-height:1.7;font-size:15px}
 .msg.me{justify-self:end;background:var(--panel2)}
 .msg.monk{justify-self:start;background:#2f2a22;color:#f3e7cf;font-family:var(--f-display)}
-.send{display:grid;grid-template-columns:1fr auto;gap:8px}
+.send{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+/* 대화 입력창: <textarea>로 두어 iOS Safari의 '자동 완성 연락처' 바를 없앤다. 모양은 기존 한 줄 입력창 그대로 */
+#chatIn{display:block;resize:none;height:44px;min-height:44px;max-height:110px;padding:11px 12px 9px;line-height:22px;overflow-y:hidden;font-size:16px;scrollbar-width:thin;overscroll-behavior:contain}
+#chatIn::placeholder{color:var(--muted)}
 .tstage{display:grid;justify-items:center;gap:12px}
 .tcard{width:150px;height:240px;perspective:900px;cursor:pointer}
 .tin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.8,.3,1)}
@@ -207,7 +210,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div class="log" id="chatLog" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
       <form class="send" id="chatForm">
-        <input class="inp" id="chatIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="send" inputmode="text" placeholder="말을 걸어 보세요" aria-label="메시지 입력">
+        <textarea class="inp" id="chatIn" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="send" inputmode="text" placeholder="말을 걸어 보세요" aria-label="메시지 입력"></textarea>
         <button class="btn" id="chatSend" type="submit">보내기</button>
       </form>
     </div>
@@ -2558,6 +2561,16 @@ function yogaOpen(){
 }
 /* ---------- 요가 선생님 챗봇 ---------- */
 const log=$('#chatLog'),chatIn=$('#chatIn');let hist=[],abortC=null,busy=false;
+/* 한 줄 입력창처럼 시작해 최대 110px까지 늘어난다 */
+function fitChatIn(){chatIn.style.height='44px';const h=Math.min(110,Math.max(44,chatIn.scrollHeight+2));chatIn.style.height=h+'px';chatIn.style.overflowY=chatIn.scrollHeight>110?'auto':'hidden';}
+chatIn.addEventListener('input',fitChatIn);
+/* Enter 전송(Shift+Enter는 줄바꿈), 한글 조합 중 Enter는 무시 */
+chatIn.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();
+  const f=$('#chatForm');
+  if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+});
 const CHIPS=['요즘 몸이 뻣뻣해요','잠이 잘 안 와요','마음이 불안할 땐 어떤 호흡이 좋아요?','퇴근 후 5분 요가 알려주세요'];
 const FALLBACK=['말씀해 주셔서 고마워요. 몸이 굳어 있을 땐 마음도 함께 긴장하기 쉬워요. 네 박자 들이쉬고 여섯 박자 내쉬는 호흡을 다섯 번만 해 보세요.','지금 느끼는 것을 잘 해내려 하지 않아도 괜찮아요. 아기 자세로 앉아 이마를 매트에 두고 숨이 등으로 퍼지는 걸 느껴 보세요.'];
 function addMsg(who,text){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
@@ -2604,7 +2617,7 @@ function monkOpen(){const P=persona||YOGA_P;
   const c=$('#chips');c.innerHTML='';P.chips.forEach(q=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q;b.addEventListener('click',()=>ask(q));c.appendChild(b);});
   if(soundOn&&P===YOGA_P)bowl();}
 async function ask(q,aiQ){
-  if(busy||!q.trim())return;$('#chips').style.display='none';busy=true;$('#chatSend').disabled=true;chatIn.value='';
+  if(busy||!q.trim())return;$('#chips').style.display='none';busy=true;$('#chatSend').disabled=true;chatIn.value='';fitChatIn();
   addMsg('me',q);hist.push({role:'user',content:aiQ||q});const m=addMsg('monk','…');
   const sm=await getSample();
   if(!sm){const t=pickFb(curP)||FALLBACK[hist.length%FALLBACK.length];m.textContent=t;hist.push({role:'assistant',content:t});busy=false;$('#chatSend').disabled=false;return;}
