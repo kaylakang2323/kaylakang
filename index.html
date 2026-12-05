@@ -61,7 +61,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--f-body)
 textarea,.inp{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45;resize:vertical}
 /* iOS Safari: 16px 미만이면 포커스 시 화면이 자동으로 확대되며 레이아웃이 밀린다 */
 input,textarea{font-size:16px}
-input.inp,#chatIn,#myThought{font-size:16px!important}
+input.inp,#chatIn,#myThought,.ce{font-size:16px!important}
 textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--gold);color:#1a1424;font:700 14px var(--f-body);cursor:pointer}
@@ -78,9 +78,12 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .msg.me{justify-self:end;background:var(--panel2)}
 .msg.monk{justify-self:start;background:#2f2a22;color:#f3e7cf;font-family:var(--f-display)}
 .send{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
-/* 대화 입력창: <textarea>로 두어 iOS Safari의 '자동 완성 연락처' 바를 없앤다. 모양은 기존 한 줄 입력창 그대로 */
-#chatIn{display:block;resize:none;height:44px;min-height:44px;max-height:110px;padding:11px 12px 9px;line-height:22px;overflow-y:hidden;font-size:16px;scrollbar-width:thin;overscroll-behavior:contain}
-#chatIn::placeholder{color:var(--muted)}
+/* 입력창: iOS Safari의 '자동 완성 연락처' 바와 ^ v 폼 탐색 화살표를 없애려고 <input>/<textarea> 대신 contenteditable div(.ce)를 쓴다. 모양은 기존 입력창 그대로 */
+.ce{display:block;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;cursor:text;caret-color:var(--gold);outline-offset:1px}
+.ce:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.ce.is-off{opacity:.5;pointer-events:none}
+#chatIn{resize:none;height:44px;min-height:44px;max-height:110px;padding:11px 12px 9px;line-height:22px;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior:contain}
+#myThought{min-height:92px;max-height:min(40vh,240px);overflow-y:auto}
 .tstage{display:grid;justify-items:center;gap:12px}
 .tcard{width:150px;height:240px;perspective:900px;cursor:pointer}
 .tin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.8,.3,1)}
@@ -181,8 +184,8 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div><div class="eyebrow">오늘의 말씀 · <span id="vRef"></span></div><p class="verse" id="vText"></p><div class="muted">쉽게 풀어 쓴 말씀이에요. 가지고 계신 성경에서 원문도 함께 읽어 보세요.</div></div>
       <div><div class="eyebrow">묵상 질문</div><ol class="qs" id="vQs"></ol></div>
       <div>
-        <label for="myThought" class="eyebrow">오늘 마음에 남은 생각</label>
-        <textarea id="myThought" rows="3" placeholder="적지 않고 도움만 받아도 괜찮아요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="done" inputmode="text"></textarea>
+        <span class="eyebrow" id="myThoughtLbl" style="display:block">오늘 마음에 남은 생각</span>
+        <div class="inp ce" id="myThought" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="myThoughtLbl" data-placeholder="적지 않고 도움만 받아도 괜찮아요" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
         <div class="row"><button class="btn" id="bibAsk">묵상 함께하기</button><button class="btn ghost" id="bibNext">다른 말씀</button></div>
       </div>
       <div class="ans" id="bibAns" hidden></div>
@@ -210,7 +213,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div class="log" id="chatLog" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
       <form class="send" id="chatForm">
-        <textarea class="inp" id="chatIn" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="send" inputmode="text" placeholder="말을 걸어 보세요" aria-label="메시지 입력"></textarea>
+        <div class="inp ce" id="chatIn" contenteditable="true" role="textbox" aria-multiline="true" aria-label="메시지 입력" data-placeholder="말을 걸어 보세요" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
         <button class="btn" id="chatSend" type="submit">보내기</button>
       </form>
     </div>
@@ -254,6 +257,43 @@ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.set
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 let toastT;
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);};
+
+/* ---------- 입력창: contenteditable div(.ce) ----------
+   iOS Safari는 <input>/<textarea>를 폼 입력 컨트롤로 보고 '자동 완성 연락처' 바와 ^ v 폼 탐색 화살표를 띄운다.
+   contenteditable div는 그 대상이 아니라 뜨지 않는다. 기존 코드는 .value/.disabled를 쓰므로 그대로 이어 준다. */
+function setupCE(node){
+  if(!node||node.dataset.ceReady)return node;node.dataset.ceReady='1';
+  let mode='true';
+  try{node.setAttribute('contenteditable','plaintext-only');mode=node.contentEditable==='plaintext-only'?'plaintext-only':'true';}catch(_){}
+  node.setAttribute('contenteditable',mode);
+  /* 한글 조합이 끝난 뒤 텍스트가 비어 있으면 <br>만 남는 브라우저 버그를 지워 placeholder(:empty)가 돌아오게 한다 */
+  const tidy=()=>{const t=(node.textContent||'').replace(/\u200B/g,'');if(!t.trim())node.innerHTML='';};
+  node.addEventListener('input',e=>{if(!e.isComposing)tidy();});
+  node.addEventListener('compositionend',tidy);
+  node.addEventListener('blur',tidy);
+  /* 붙여넣기는 순수 텍스트만 */
+  node.addEventListener('paste',e=>{
+    const cd=e.clipboardData||window.clipboardData;if(!cd)return;
+    const text=cd.getData('text/plain')||'';
+    e.preventDefault();
+    try{if(document.execCommand&&document.execCommand('insertText',false,text))return;}catch(_){}
+    const s=window.getSelection();
+    if(s&&s.rangeCount){const r=s.getRangeAt(0);r.deleteContents();const tn=document.createTextNode(text);r.insertNode(tn);r.setStartAfter(tn);r.collapse(true);s.removeAllRanges();s.addRange(r);}
+    node.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  Object.defineProperty(node,'value',{
+    configurable:true,
+    get(){return (node.innerText||'').replace(/\r\n/g,'\n').replace(/\n+$/,'');},
+    set(v){node.textContent=v==null?'':String(v).replace(/\r\n/g,'\n');node.dispatchEvent(new Event('input',{bubbles:true}));}
+  });
+  Object.defineProperty(node,'disabled',{
+    configurable:true,
+    get(){return node.getAttribute('aria-disabled')==='true';},
+    set(v){const d=!!v;node.setAttribute('aria-disabled',d?'true':'false');node.setAttribute('contenteditable',d?'false':mode);node.classList.toggle('is-off',d);}
+  });
+  return node;
+}
+setupCE($('#chatIn'));setupCE($('#myThought'));
 
 /* ---------- 소리 ---------- */
 let AC,out,wet,soundOn=false,runId=0,stops=[],curId='church';
@@ -2677,8 +2717,10 @@ function breathOpen(){
   /* 입력 중에는 짧은 간격으로 다시 고정한다 (iOS가 포커스 직후 스스로 밀어 올리는 것을 되돌린다) */
   const startWatch=()=>{clearInterval(ft);ft=setInterval(setH,250);};
   const stopWatch=()=>{clearInterval(ft);ft=0;setTimeout(kick,80);setTimeout(kick,320);};
-  document.addEventListener('focusin',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)){startWatch();setTimeout(kick,0);setTimeout(kick,120);setTimeout(kick,400);setTimeout(kick,750);}},true);
-  document.addEventListener('focusout',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName))stopWatch();},true);
+  /* 입력 필드: <input>/<textarea>와 contenteditable div(.ce) 모두 */
+  const isField=t=>!!t&&(/^(INPUT|TEXTAREA)$/.test(t.tagName)||t.isContentEditable);
+  document.addEventListener('focusin',e=>{if(isField(e.target)){startWatch();setTimeout(kick,0);setTimeout(kick,120);setTimeout(kick,400);setTimeout(kick,750);}},true);
+  document.addEventListener('focusout',e=>{if(isField(e.target))stopWatch();},true);
   kick();}
 document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,0);}catch(e){}},60);});
 })();
