@@ -1314,6 +1314,7 @@ YOR={
   start(i){
     if(this.active)return;
     const R=this.routines[i];if(!R)return;
+    blurFields();
     this.active=true;this.paused=false;this.ri=i;this.si=0;this.el=0;
     this.camInit=false;this.blend=0;this.said2=false;this.shown=-1;this._st=null;
     this.saved={px,pz,yaw,pitch,eyeY,fov:cam.fov,pos:cam.position.clone(),quat:cam.quaternion.clone()};
@@ -2517,23 +2518,54 @@ try{
 }catch(e){console.error(e);const hh=$('#hint');if(hh)hh.textContent='3D 화면을 불러오지 못했어요: '+(e&&e.message);}
 /* ---------- 시트 ---------- */
 const back=$('#back');let openId=null,lastFocus=null;
+/* 시트를 닫거나 다른 시트를 열 때, 숨겨질 입력창(.ce·input·textarea·[contenteditable])에 남은 포커스를 풀어
+   iOS 키보드가 내려가게 한다. 포커스가 남아 있으면 키보드가 다음 화면을 계속 가린다. */
+function blurFields(){
+  try{
+    const a=activeField();
+    if(a&&typeof a.blur==='function')a.blur();
+    const s=window.getSelection&&window.getSelection();
+    if(s&&s.removeAllRanges)s.removeAllRanges();
+  }catch(e){}
+  try{window.scrollTo(0,0);}catch(e){}
+}
+function activeField(){
+  try{
+    const a=document.activeElement;
+    if(!a||a===document.body||a===document.documentElement)return null;
+    const field=/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable||!!(a.closest&&a.closest('.ce,[contenteditable]'));
+    return field?a:null;
+  }catch(e){return null;}
+}
+/* visualViewport 높이를 다시 계산해 .app 높이가 이전 키보드 상태에 남지 않게 한다 */
+function settleVF(){
+  const go=()=>{try{if(typeof window.vf==='function')window.vf();}catch(e){}};
+  go();requestAnimationFrame(go);setTimeout(go,120);setTimeout(go,340);
+}
 function openSheet(id){
   if(YOR&&YOR.active)YOR.stop(false);
+  const hadKeyboard=!!activeField();
+  blurFields();
   if(openId)closeSheet();
   lastFocus=document.activeElement;openId=id;$('#'+id).classList.add('on');back.classList.add('on');
   if(id==='shBible')showVerse(true);
   if(id==='shMonk')monkOpen();
   if(id==='shYoga')yogaOpen();
   if(id==='shBreath')breathOpen();
-  setTimeout(()=>{const f=$('#'+id).querySelector('[data-close]');f&&f.focus();},60);
+  /* 키보드가 올라와 있던 참이면 포커스를 옮기지 않고 몸통에 두어 키보드가 확실히 내려가게 한다 */
+  if(!hadKeyboard)setTimeout(()=>{const f=$('#'+id).querySelector('[data-close]');f&&f.focus();},60);
+  settleVF();
 }
 function resetScroll(){try{const a=document.querySelector('.app');if(a)a.scrollTop=0;window.scrollTo(0,0);}catch(e){}}
 function closeSheet(){
-  if(!openId)return;$('#'+openId).classList.remove('on');back.classList.remove('on');
+  if(!openId)return;
+  blurFields();
+  $('#'+openId).classList.remove('on');back.classList.remove('on');
   if(openId==='shMonk'&&abortC){abortC.abort();}
   openId=null;
   try{lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true});}catch(e){lastFocus&&lastFocus.focus&&lastFocus.focus();}
   resetScroll();
+  settleVF();
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheet));
 back.addEventListener('click',closeSheet);
@@ -2710,6 +2742,7 @@ function breathOpen(){
     unpan();
   }catch(e){}};
   const kick=()=>{setH();requestAnimationFrame(()=>{setH();requestAnimationFrame(setH);});};
+  window.vf=kick;
   let vt=0;const vs=()=>{clearTimeout(vt);vt=setTimeout(kick,50);};
   if(window.visualViewport){window.visualViewport.addEventListener('resize',vs);window.visualViewport.addEventListener('scroll',()=>requestAnimationFrame(setH));}
   window.addEventListener('resize',vs);window.addEventListener('orientationchange',vs);
