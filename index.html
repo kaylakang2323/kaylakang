@@ -7,7 +7,7 @@
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
 --f-display:'Gowun Batang','Noto Serif KR',serif;--f-body:'Gowun Dodum','Noto Sans KR',system-ui,sans-serif;color-scheme:dark}
-html,body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 @supports (height:100dvh){html,body{height:100dvh}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--f-body);overflow:hidden}
 *{box-sizing:border-box}
@@ -58,7 +58,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--f-body)
 .verse{margin:0;font:400 19px/1.8 var(--f-display);text-wrap:pretty}
 .muted{color:var(--muted);font-size:12.5px}
 .qs{margin:0;padding-left:20px;display:grid;gap:6px}
-textarea,.inp{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical}
+textarea,.inp{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45;resize:vertical}
+/* iOS Safari: 16px 미만이면 포커스 시 화면이 자동으로 확대되며 레이아웃이 밀린다 */
+input,textarea{font-size:16px}
+input.inp,#chatIn,#myThought{font-size:16px!important}
 textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--gold);color:#1a1424;font:700 14px var(--f-body);cursor:pointer}
@@ -176,7 +179,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div><div class="eyebrow">묵상 질문</div><ol class="qs" id="vQs"></ol></div>
       <div>
         <label for="myThought" class="eyebrow">오늘 마음에 남은 생각</label>
-        <textarea id="myThought" rows="3" placeholder="적지 않고 도움만 받아도 괜찮아요"></textarea>
+        <textarea id="myThought" rows="3" placeholder="적지 않고 도움만 받아도 괜찮아요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="done" inputmode="text"></textarea>
         <div class="row"><button class="btn" id="bibAsk">묵상 함께하기</button><button class="btn ghost" id="bibNext">다른 말씀</button></div>
       </div>
       <div class="ans" id="bibAns" hidden></div>
@@ -204,7 +207,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div class="log" id="chatLog" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
       <form class="send" id="chatForm">
-        <input class="inp" id="chatIn" type="text" autocomplete="off" placeholder="말을 걸어 보세요" aria-label="메시지 입력">
+        <input class="inp" id="chatIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" aria-autocomplete="none" enterkeyhint="send" inputmode="text" placeholder="말을 걸어 보세요" aria-label="메시지 입력">
         <button class="btn" id="chatSend" type="submit">보내기</button>
       </form>
     </div>
@@ -1165,6 +1168,14 @@ function resetRigs(){
 }
 resetRigs();
 
+/* 평상시에는 원래 정적 모델만 보이고, 요가 루틴 중일 때만 관절 리그가 시연한다 */
+ANIM.push(()=>{
+  const act=!!(YOR&&YOR.active);
+  RIGS.forEach(R=>{R.root.visible=act;});
+  if(REF.TS)REF.TS.visible=!act;
+  if(REF.HS)REF.HS.visible=!act;
+});
+
 const ROUTINES=[
  {id:'sun',emoji:'☀️',name:'태양 경배 플로우',sub:'수리야 나마스카라',len:'약 4분',
   desc:'아침에 몸을 깨우는 아홉 동작. 호흡에 맞춰 이어서 움직여요.',
@@ -1272,6 +1283,8 @@ YOR={
       applyFlat(R2,R2.cur,0);groundRig(R2,R2.cur.g,null);
     });
     STUD_MATS.forEach(m=>m.visible=true);
+    RIGS.forEach(R2=>{R2.root.visible=true;});
+    if(REF.TS)REF.TS.visible=false;if(REF.HS)REF.HS.visible=false;
     ysub.hidden=false;
     elR.textContent=R.emoji+' '+R.name;
     elName.textContent=st.n;elProg.textContent='1 / '+R.steps.length;
@@ -1327,6 +1340,9 @@ YOR={
     this.active=false;this.paused=false;this._st=null;
     ysub.hidden=true;this.hush();
     STUD_MATS.forEach(m=>m.visible=false);
+    /* 시연용 리그는 숨기고, 원래 정적 모델을 다시 보이게 */
+    RIGS.forEach(R2=>{R2.root.visible=false;});
+    if(REF.TS)REF.TS.visible=true;if(REF.HS)REF.HS.visible=true;
     /* 루틴 시작 직전에 찍어 둔 스냅샷으로 원래 자리·자세를 그대로 되돌린다 */
     const sn=this.snap;this.snap=null;
     if(sn){applySnap(TEACH,sn.TEACH);applySnap(HAYUN,sn.HAYUN);}
@@ -2026,6 +2042,10 @@ try{
     HB.push([35,101.8,11,0,1.2]);}
   /* ---- 요가원: 나무 자세 수련생 ---- */
   {
+   const yo={s:.96,skin:0xf0c0a0,hair:0x3a2a22,hs:'pony',top:0x6aa58a,bot:0x2f3a52,bare:true,shoe:0xf0c0a0};
+   const ym=new T.Mesh(personGeo(yo,'tree'),VM);ym.position.set(OX+6,TH+.1,110.6);scene.add(ym);
+   ANIM.push(t=>{ym.rotation.z=.025*Math.sin(t*.7);ym.scale.y=1+.008*Math.sin(t*1.2);});
+   REF.HS=ym;
    const YP={id:'yogi',title:'하윤과 수다 떨기',who:'하윤',greet:'안녕하세요. 쉿, 지금 나무 자세 중이에요. 흔들려도 괜찮아요, 바람 부는 나무니까요. 편하게 말 걸어 주세요.',chips:['균형 잡는 요령이 있어요?','요가를 시작한 계기가 뭐예요?','호흡이 흐트러질 땐 어떻게 해요?'],
      sys:'당신은 요가원에서 나무 자세를 수련 중인 5년 차 수련생 하윤입니다. 20대 후반, 차분하고 유머 있는 성격. 균형 자세와 호흡 이어 가기, 흔들림을 받아들이는 마음가짐에 대해 경험담 위주로 이야기하며, 전문 지도자가 아니라 같이 수련하는 친구의 입장에서 말합니다. 통증이나 질환이 있으면 무리하지 말라고 하고 전문가 상담을 권합니다. 말투는 편안하고 다정한 존댓말입니다.',fb:'앗, 균형 잃을 뻔했어요. 한 번만 더 말씀해 주실래요?'};
    INT['하윤 · 나무 자세 수련생']='temple';
@@ -2033,6 +2053,9 @@ try{
   /* ---- 요가 선생님, 타로술사: 더 사실적으로 ---- */
   {const M=REF.M,rd=REF.rd,Tg=REF.Tg;
    M.children.forEach((c,i)=>{if(i>0)c.visible=false;});
+   const ym=new T.Mesh(personGeo({s:1.1,skin:0xe9c9a3,hair:0x3a2a22,hs:'bun',top:0xb9a4e0,bot:0xa894d4,shawl:0xe8e0f8,earr:true},'lotus'),VM);ym.position.set(0,-.02,0);M.add(ym);
+   ANIM.push(t=>{ym.scale.y=1+.012*Math.sin(t*1.1);});
+   REF.TS=ym;
    rd.children.forEach(c=>c.visible=false);rd.position.x=.55;
    const tm=new T.Mesh(personGeo({s:1.2,skin:0xe6c7a5,hair:0x1a1420,hs:'long',top:0x4a3a7a,bot:0x3a2a5a,shawl:0x6a3d8f,scarf:0x7a4aa8,earr:true,neck:true,pose:'tableL'},'lotus'),VM);rd.add(tm);
    ANIM.push(t=>{tm.scale.y=1+.01*Math.sin(t*1.3);});
@@ -2620,8 +2643,30 @@ function breathOpen(){
   bt.forEach(clearTimeout);bt=[];const t=$('#brTxt'),bc=$('#bc');bc.style.animation='none';void bc.offsetWidth;bc.style.animation='';
   const cyc=()=>{t.textContent='들이쉬어요';bt.push(setTimeout(()=>t.textContent='잠시 멈춰요',4000),setTimeout(()=>t.textContent='천천히 내쉬어요',8000),setTimeout(()=>{if(openId==='shBreath')cyc();},14000));};cyc();
 }
-{const ap=document.querySelector('.app'),vf=()=>{try{const v=window.visualViewport,hh=Math.round((v&&v.height)||window.innerHeight);if(ap&&hh>0){ap.style.height=hh+'px';ap.style.bottom='auto';}window.dispatchEvent(new Event('resize'));}catch(e){}};
-  let vt=0;const vs=()=>{clearTimeout(vt);vt=setTimeout(vf,80);};window.addEventListener('orientationchange',vs);if(window.visualViewport)window.visualViewport.addEventListener('resize',vs);vf();}
+/* iOS Safari 키보드: 화면(visualViewport) 크기·위치에 앱을 고정해 까만 공백이 생기지 않게 한다 */
+{const ap=document.querySelector('.app'),de=document.documentElement;
+  let ft=0;
+  const unpan=()=>{try{const sy=window.scrollY||window.pageYOffset||de.scrollTop||document.body.scrollTop||0;if(sy)window.scrollTo(0,0);}catch(e){}};
+  const setH=()=>{try{
+    unpan();
+    const v=window.visualViewport;
+    const vh=Math.round((v&&v.height)||window.innerHeight||de.clientHeight);
+    const off=Math.max(0,Math.round((v&&v.offsetTop)||0));
+    if(ap&&vh>0){ap.style.height=vh+'px';ap.style.bottom='auto';ap.style.top=off+'px';}
+    de.style.setProperty('--vvh',vh+'px');
+    unpan();
+  }catch(e){}};
+  const kick=()=>{setH();requestAnimationFrame(()=>{setH();requestAnimationFrame(setH);});};
+  let vt=0;const vs=()=>{clearTimeout(vt);vt=setTimeout(kick,50);};
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',vs);window.visualViewport.addEventListener('scroll',()=>requestAnimationFrame(setH));}
+  window.addEventListener('resize',vs);window.addEventListener('orientationchange',vs);
+  window.addEventListener('scroll',unpan,{passive:true});
+  /* 입력 중에는 짧은 간격으로 다시 고정한다 (iOS가 포커스 직후 스스로 밀어 올리는 것을 되돌린다) */
+  const startWatch=()=>{clearInterval(ft);ft=setInterval(setH,250);};
+  const stopWatch=()=>{clearInterval(ft);ft=0;setTimeout(kick,80);setTimeout(kick,320);};
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)){startWatch();setTimeout(kick,0);setTimeout(kick,120);setTimeout(kick,400);setTimeout(kick,750);}},true);
+  document.addEventListener('focusout',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName))stopWatch();},true);
+  kick();}
 document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,0);}catch(e){}},60);});
 })();
 </script>
