@@ -572,7 +572,13 @@ function ziwei(z){
   const ming=z.palaces.find(p=>p.name==='명궁');
   if(ming){
     const majors=ming.major.map(s=>s.name);
-    const mtxt=majors.length?majors.map(n=>STAR[n]||n).join(' ') : '주성이 없는 공궁으로, 옆 궁의 별을 빌려 읽습니다.';
+    let mtxt;
+    if(majors.length)mtxt=majors.map(n=>STAR[n]||n).join(' ');
+    else{
+      const opp=z.palaces.find(p=>p.branch===(ming.branch+6)%12);
+      const om=opp?opp.major.map(x=>x.name):[];
+      mtxt=`주성이 없는 공궁입니다. ${opp?opp.name+'궁':'마주 보는 궁'}의 ${om.length?om.join('·'):'별'}을 빌려 읽습니다.`;
+    }
     out.push({h:'명궁',p:[`명궁은 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${mtxt}`]});
   }
   const soul=z.soul,body=z.body;
@@ -780,7 +786,7 @@ function fmtH(h){const t=Math.floor(h),m=Math.round((h-t)*60);return String(t).p
 /* ---------- 자미두수 ---------- */
 function renderZiwei(){
   const z=state.ziwei;if(!z)return;
-  $('#orZwSub').textContent=`${z.lunar} · ${z.time} ${z.timeRange}`;
+  $('#orZwSub').textContent=`${z.lunar} · ${state.p.unknown?'시간 모름(정오 기준)':z.time+' '+z.timeRange}`;
   const byB={};z.palaces.forEach(p=>byB[p.branch]=p);
   const cells=[];
   OR.ziwei.GRID.forEach((row,r)=>row.forEach((b,col)=>{
