@@ -794,7 +794,7 @@ const temple=new T.Group();scene.add(temple);
       const r=cv.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));rc.setFromCamera(nd,cam);const h=rc.intersectObject(wm)[0];
       if(h){if(Math.hypot(px-PO[0],pz-PO[1])>14){toast('연못 가까이 가면 먹이를 줄 수 있어요.');return;}feed(h.point.x,h.point.z);}});}
   /* 타로술사 */
-  const tx=TAR[0],tz=TAR[1],ty=TARY,Tg=new T.Group();Tg.position.set(tx,ty,tz);Tg.rotation.y=Math.PI;scene.add(Tg);
+  const tx=TAR[0],tz=TAR[1],ty=TARY,Tg=new T.Group();Tg.position.set(tx,ty,tz);Tg.rotation.y=Math.PI/2;scene.add(Tg);/* 산길로 스폰 카메라는 +z를 바라본다. 이 회전이면 루나는 -z(카메라 쪽)를 정면으로 보고, 타로 테이블의 긴 변이 화면과 나란히 선다 */
   add(Tg,new T.BoxGeometry(3.2,.05,2.6),mat(0x5a2d4f),.9,.03,0);add(Tg,new T.BoxGeometry(3.3,.04,2.7),mat(0xe9b95c),.9,.01,0);
   add(Tg,new T.BoxGeometry(.9,.45,1.7),mat(0x3b2a22),1.45,.3,0);
   add(Tg,new T.CylinderGeometry(.04,.04,.4,8),mat(0xf3ead2),1.25,.7,-.55);const tf=glow(0xffc870,.7,1.25,1.0,-.55);Tg.add(tf);ANIM.push(t=>tf.scale.setScalar(.65+.08*Math.sin(t*9)));
@@ -802,8 +802,8 @@ const temple=new T.Group();scene.add(temple);
   add(rd,new T.LatheGeometry([[0,0],[.7,0],[.62,.35],[.5,.85],[.4,1.2],[0,1.3]].map(p=>new T.Vector2(p[0],p[1])),16),mat(0x4a3a7a),0,0,0);
   add(rd,new T.SphereGeometry(.22,14,12),mat(0xe6c7a5),0,1.55,0);add(rd,new T.ConeGeometry(.3,.5,10),mat(0x6a3d8f),0,1.82,-.02);
   add(rd,new T.BoxGeometry(.75,.9,.06),mat(0xc9a05a),0,.85,.38).rotation.x=-.2;
-  PL(0xffc880,.9,9,tx-1.4,ty+1.4,tz);
-  hotspot('타로',tx-1.4,ty+1.2,tz,()=>A.openTarot(),6);
+  PL(0xffc880,.9,9,tx,ty+1.5,tz-1.2);
+  hotspot('타로',tx+1.05,ty+1.05,tz-1.2,()=>A.openTarot(),6);
 }
 
 /* ---------- 요가원 앞 정원 ---------- */
@@ -938,9 +938,10 @@ function allowed(x,z){
   if(Math.hypot(x-OX,z-118.6)<.9)return false;
   if(Math.hypot(x-PO[0],z-PO[1])<PR+.2)return false;
   if(Math.hypot(x-(tx0),z-(tz0))<1)return false;
+  if(x>16.9&&x<18.1&&z>63.95&&z<65.7)return false;/* 타로 테이블 */
   return true;
 }
-const tx0=TAR[0]+.2,tz0=TAR[1];
+const tx0=TAR[0],tz0=TAR[1]-.55;
 const onPier=(x,z)=>Math.abs(x-OX)<1.25&&z>172.3&&z<189.7;
 const floorAt=(x,z)=>lvl===1?LVY:TER.some(t=>x>t[0]&&x<t[1]&&z>t[2]&&z<t[3])?2.32:onPier(x,z)?Math.max(.65,H(x,z)):(x>OX-15&&x<OX+15&&z>103.2&&z<133.6)?TH:(inChurchR(x,z)?.04:H(x,z));
 function walk(dt){
@@ -972,7 +973,7 @@ function walk(dt){
   addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;keys[e.code]=true;});addEventListener('keyup',e=>{keys[e.code]=false;});
 }
 /* 이동 메뉴 */
-const SPAWN={church:[0,9.5,0],tarot:[TAR[0]-1.2,TAR[1]-3.4,Math.PI],temple:[OX,109,Math.PI],pier:[OX,186.2,Math.PI]};
+const SPAWN={church:[0,9.5,0],tarot:[TAR[0],TAR[1]-4.4,Math.PI],temple:[OX,109,Math.PI],pier:[OX,186.2,Math.PI]};
 {
   const l=$('#menuList');[['church','교회로'],['tarot','산길로'],['temple','요가원으로'],['pier','부두앞으로'],['office','타워 전망대로']].forEach(q=>{const k=q[0],b=document.createElement('button');b.type='button';b.className='chip';b.style.minHeight='48px';b.textContent=q[1];
     b.addEventListener('click',()=>{seat=null;standBtn.style.display='none';closeSheet();if(k==='office'){if(REF.goOffice)REF.goOffice();return;}lvl=0;const s=SPAWN[k];px=s[0];pz=s[1];yaw=s[2];pitch=0;swim=false;});l.appendChild(b);});
