@@ -647,7 +647,17 @@ function setTab(t,scroll){
   TABS.forEach(k=>{const el=$('#p'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle('on',k===t);});
   const b=$('#orBody');if(b&&scroll!==false)b.scrollTop=0;
   OR.LS.set(OR.KEYS.lastTab,t);
-  if(t==='set')fillSettings();
+  /* 탭을 열 때마다 지금 프로필로 다시 그린다 (설정 저장 뒤 옛 화면이 남지 않게) */
+  renderTab(t);
+}
+function renderTab(t){
+  if(!state.p)return;
+  if(t==='tarot')renderTarot();
+  else if(t==='astro')renderAstro();
+  else if(t==='saju')renderSaju();
+  else if(t==='ziwei')renderZiwei();
+  else if(t==='all')renderSummary();
+  else if(t==='set')fillSettings();
 }
 
 /* ---------- 공통 ---------- */
@@ -959,16 +969,32 @@ function readForm(){
 function saveProfile(){
   const p=readForm();
   const err=$('#orProfErr');err.textContent='';
+  $('#orProfSaved').classList.remove('on');
   if(!p.y||p.y<1800||p.y>2100){err.textContent='생년월일을 확인해 주세요.';return;}
   if(p.manual){
     try{new Intl.DateTimeFormat('en',{timeZone:p.city.tz});}catch(e){err.textContent='IANA 시간대 이름이 올바르지 않습니다. 예: Asia/Shanghai';return;}
     if(Math.abs(p.lat)>90||Math.abs(p.lon)>180){err.textContent='위도·경도 범위를 확인해 주세요.';return;}
+  }
+  if(!p.manual){
+    /* 목록에서 고르지 않고 친 도시 이름만 남은 경우: 정확한 도시를 다시 고르게 한다 */
+    const typed=($('#orCity').textContent||'').trim();
+    if(typed&&formCity&&typed!==formCity.n){
+      const hit=OD.CITIES.find(c=>c.n===typed);
+      if(hit){formCity={n:hit.n,lat:hit.lat,lon:hit.lon,tz:hit.tz};p.city={n:hit.n,lat:hit.lat,lon:hit.lon,tz:hit.tz};}
+      else{err.textContent='출생 도시는 검색 목록에서 골라 주세요. ('+typed+')';return;}
+    }
   }
   const ps=OR.profile.loadProfiles();const i=ps.findIndex(x=>x.id===p.id);
   if(i>=0)ps[i]=p;else ps.push(p);
   OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
   useProfile(p);fillSettings();
   OR.LS.set(OR.KEYS.lastTab,'set');
+  /* 저장 확인: 화면 안내 + 루나 채팅 안내 */
+  const ok=$('#orProfSaved');
+  ok.innerHTML='✓ 저장했습니다. 타로·점성술·사주·자미두수에 바로 반영됐어요.<br>'+esc(OR.profile.profileLabel(p));
+  ok.classList.add('on');
+  if(ok.scrollIntoView)try{ok.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
+  if(OR.chat&&OR.chat.profileUpdated)OR.chat.profileUpdated();
 }
 function citySearch(q){
   const box=$('#orCityList');
@@ -1046,7 +1072,7 @@ function bind(){
   if(last&&last!=='set')setTab(last,false);
 }
 
-function renderAll(){renderAstro();renderSaju();renderZiwei();renderSummary();}
+function renderAll(){renderAstro();renderSaju();renderZiwei();renderSummary();renderTarot();}
 function chatAsk(q,internal){return OR.chat&&OR.chat.ask(q,internal);}
 
 let booted=false;
@@ -1251,6 +1277,19 @@ function greet(){
 function hint(){
   say('sys','출생 시간을 넣으면 상승궁·하우스·시주가 훨씬 정확해져요. 설정 탭에서 입력할 수 있습니다.',false);
 }
+function notice(t){if(!t)return;say('sys',t,false);}
+/* 설정 저장 뒤: 바뀐 프로필로 차트를 다시 세웠다고 대화창에 알린다 */
+function profileUpdated(){
+  const st=window.Oracle&&window.Oracle.state;
+  if(!st||!st.p)return;
+  const p=st.p,a=st.astro,s=st.saju,z=st.ziwei;
+  say('sys','프로필이 업데이트되었습니다 — '+OR.profile.profileLabel(p)+'. 이제 이 내용으로 답합니다.',false);
+  const bits=[];
+  if(a)bits.push('태양 '+a.planets[0].sign.n+', 달 '+a.planets[1].sign.n+', 상승궁 '+a.ascSign.sign.n);
+  if(s)bits.push('사주 '+OD.STEMS[s.yp.stem].n+OD.BRANCHES[s.yp.branch].n+'년 '+OD.STEMS[s.mStem].n+OD.BRANCHES[s.mBr].n+'월');
+  if(z){const m=z.palaces.find(x=>x.name==='명궁');if(m)bits.push('명궁 '+m.stem+OR.ziwei.BR_NAME[m.branch]);}
+  if(bits.length)say('monk','차트를 새로 세웠습니다. '+bits.join(', ')+'입니다. 편하게 다시 물어보세요.',false);
+}
 function chips(){
   $('#orChips').innerHTML=CHIPS.map(c=>`<button class="chip" type="button">${c}</button>`).join('');
   $('#orChips').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>ask(b.textContent)));
@@ -1266,7 +1305,7 @@ function bind(){
   });
   chips();
 }
-OR.chat={ask,context,greet,hint,bind,
+OR.chat={ask,context,greet,hint,notice,profileUpdated,bind,
   async verifyKey(key){
     const url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key='+encodeURIComponent(key);
     const r=await fetch(url);

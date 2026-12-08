@@ -114,7 +114,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
 #hsLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .hs{position:absolute;left:0;top:0;display:none;pointer-events:auto;border:0;background:none;color:#fff;font:13px var(--f-body);text-align:center;padding:10px;margin:-22px 0 0 -22px;cursor:pointer;will-change:transform}
 .hs i{display:block;width:16px;height:16px;margin:0 auto;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(233,185,92,.35),0 0 14px rgba(233,185,92,.8);animation:pulse2 2.4s ease-in-out infinite}
-.hs span{display:block;margin-top:4px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000}
+.hs span{display:block;margin-top:4px;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.85)}
 .hs.far{opacity:.55}.hs.far span{display:none}
 .hs:focus-visible i{outline:2px solid #fff}
 @keyframes pulse2{0%,100%{transform:scale(.85)}50%{transform:scale(1.2)}}
@@ -344,6 +344,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
             </div>
             <div class="chips"><button class="lbtn gold" id="orSaveProf" type="button">이 프로필 저장</button><button class="lbtn" id="orNewProf" type="button">새 프로필</button></div>
             <div class="err" id="orProfErr"></div>
+            <div class="saveok" id="orProfSaved" role="status" aria-live="polite"></div>
             <div class="warn" id="orTimeNote"></div>
           </div>
           <div class="lcard">
@@ -948,7 +949,7 @@ const temple=new T.Group();scene.add(temple);
   add(rd,new T.SphereGeometry(.22,14,12),mat(0xe6c7a5),0,1.55,0);add(rd,new T.ConeGeometry(.3,.5,10),mat(0x6a3d8f),0,1.82,-.02);
   add(rd,new T.BoxGeometry(.75,.9,.06),mat(0xc9a05a),0,.85,.38).rotation.x=-.2;
   PL(0xffc880,.9,9,tx,ty+1.5,tz-1.2);
-  hotspot('타로',tx+1.05,ty+1.05,tz-1.2,()=>A.openTarot(),6);
+  hotspot('루나와 상담하기',tx+0.62,ty+0.62,tz-0.95,()=>A.openTarot(),6);
 }
 
 /* ---------- 요가원 앞 정원 ---------- */
