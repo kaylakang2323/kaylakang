@@ -1078,6 +1078,10 @@ function chatAsk(q,internal){return OR.chat&&OR.chat.ask(q,internal);}
 let booted=false;
 function boot(){
   if(booted)return;booted=true;
+  /* 어느 빌드가 떠 있는지 설정 탭에서 확인할 수 있게 한다 (캐시에 예전 화면이 남았는지 판별용) */
+  const bm=document.querySelector('meta[name=ms-build]');
+  const bl=$('#orBuild');
+  if(bl)bl.textContent=bm?'빌드 '+bm.content:'빌드 정보 없음';
   state.p=OR.profile.activeProfile();
   bind();
   compute();

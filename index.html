@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612081408"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
 <title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="oracle.css?v=202612081347">
+<link rel="stylesheet" href="oracle.css?v=202612081408">
 <style>
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
@@ -364,7 +364,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
             <div class="hintline">키는 이 기기의 localStorage에만 저장되고 서버로 보내지 않습니다. Google AI Studio에서 무료로 발급받을 수 있어요. 키를 넣으면 답이 훨씬 정교해집니다.</div>
             <div class="err" id="orKeyErr"></div>
           </div>
-          <div class="lcard"><h3>계산 기준</h3><div class="lnote">한국·중국의 과거 서머타임과 표준시 변천은 브라우저의 IANA 시간대 데이터로 처리합니다. 사주는 절입 시각과 출생지 경도·균시차를 반영한 진태양시로 계산하고, 일주는 자정에 바뀌며 23시 이후는 야자시로 봅니다. 자미두수는 음력·윤달을 반영한 iztro 엔진을 씁니다.</div></div>
+          <div class="lcard"><h3>계산 기준</h3><div class="lnote">한국·중국의 과거 서머타임과 표준시 변천은 브라우저의 IANA 시간대 데이터로 처리합니다. 사주는 절입 시각과 출생지 경도·균시차를 반영한 진태양시로 계산하고, 일주는 자정에 바뀌며 23시 이후는 야자시로 봅니다. 자미두수는 음력·윤달을 반영한 iztro 엔진을 씁니다.</div><div class="hintline" id="orBuild"></div></div>
         </div>
       </div>
       <aside class="luna-chat" id="orChat">
@@ -2916,7 +2916,19 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 })();
 </script>
 
-<script src="oracle-lib.js?v=202612081347" defer></script>
-<script src="oracle-data.js?v=202612081347" defer></script>
-<script src="oracle.js?v=202612081347" defer></script>
-</body></html>
+<script src="oracle-lib.js?v=202612081408" defer></script>
+<script src="oracle-data.js?v=202612081408" defer></script>
+<script src="oracle.js?v=202612081408" defer></script>
+<script>
+(function(){
+  var V="202612081408";
+  try{
+    fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!j.v||j.v===V)return;
+      var k="ms_build_reload";
+      try{if(sessionStorage.getItem(k)===j.v)return;sessionStorage.setItem(k,j.v);}catch(e){}
+      location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash);
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script></body></html>
