@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612081408"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612081447"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
 <title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="oracle.css?v=202612081408">
+<link rel="stylesheet" href="oracle.css?v=202612081447">
 <style>
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
@@ -242,16 +242,16 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
       <div class="lh-r"><button class="profbtn" id="orProfBtn" type="button">프로필</button><button class="x" data-close>닫기</button></div>
     </div>
     <div class="ltabs gut" id="orTabs" role="tablist">
-      <button class="ltab" role="tab" data-tab="tarot" aria-selected="true">타로</button>
+      <button class="ltab" role="tab" data-tab="all" aria-selected="true">종합</button>
+      <button class="ltab" role="tab" data-tab="tarot" aria-selected="false">타로</button>
       <button class="ltab" role="tab" data-tab="astro" aria-selected="false">점성술</button>
       <button class="ltab" role="tab" data-tab="saju" aria-selected="false">사주</button>
       <button class="ltab" role="tab" data-tab="ziwei" aria-selected="false">자미두수</button>
-      <button class="ltab" role="tab" data-tab="all" aria-selected="false">종합</button>
       <button class="ltab" role="tab" data-tab="set" aria-selected="false">설정</button>
     </div>
     <div class="luna-main">
       <div class="sh-body luna-body gut" id="orBody">
-        <div class="lpanel on" id="pTarot" role="tabpanel" aria-label="타로">
+        <div class="lpanel" id="pTarot" role="tabpanel" aria-label="타로">
           <div class="lcard">
             <h3>78장 타로 <small id="orTarotSub">마음속 질문을 하나 떠올려 주세요</small></h3>
             <div class="chips tsel" id="orSpreads"></div>
@@ -283,7 +283,8 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
           <div class="lcard"><h3>행성 위치</h3><table class="pltable"><thead><tr><th>행성</th><th>별자리</th><th>도수</th><th>하우스</th></tr></thead><tbody id="orPlanets"></tbody></table></div>
           <div class="lcard"><h3>주요 각도 <small>정확한 순서</small></h3><div id="orAspects"></div></div>
           <div class="lcard"><h3>오늘의 트랜짓 <small>지금 하늘 × 내 차트</small></h3><div id="orTransits"></div></div>
-          <div class="lcard"><h3>해석</h3><div class="lbig" id="orAstroText"></div></div>
+          <div class="lcard"><h3>해석 <small>한눈에</small></h3><div class="lbig" id="orAstroText"></div></div>
+          <div class="lcard"><h3>자세히 풀어 쓴 해설</h3><div class="rep" id="orAstroDeep"></div></div>
         </div>
 
         <div class="lpanel" id="pSaju" role="tabpanel" aria-label="사주">
@@ -299,7 +300,8 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
           <div class="lcard"><h3>십신 <small>일간 기준</small></h3><div id="orGods"></div></div>
           <div class="lcard"><h3>대운 <small id="orDaeunSub"></small></h3><div class="dae" id="orDaeun"></div></div>
           <div class="lcard"><h3>올해 · 오늘</h3><div id="orSeun" class="lbig"></div></div>
-          <div class="lcard"><h3>해석</h3><div class="lbig" id="orSajuText"></div></div>
+          <div class="lcard"><h3>해석 <small>한눈에</small></h3><div class="lbig" id="orSajuText"></div></div>
+          <div class="lcard"><h3>자세히 풀어 쓴 해설</h3><div class="rep" id="orSajuDeep"></div></div>
         </div>
 
         <div class="lpanel" id="pZiwei" role="tabpanel" aria-label="자미두수">
@@ -308,18 +310,34 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
             <div class="zw" id="orZw"></div>
           </div>
           <div class="lcard"><h3>핵심 요약</h3><div class="lbig" id="orZwText"></div></div>
+          <div class="lcard"><h3>자세히 풀어 쓴 해설</h3><div class="rep" id="orZwDeep"></div></div>
         </div>
 
-        <div class="lpanel" id="pAll" role="tabpanel" aria-label="종합">
+        <div class="lpanel on" id="pAll" role="tabpanel" aria-label="종합">
           <div class="lcard">
-            <h3>지금 이 사람 <small id="orAllSub"></small></h3>
+            <h3>한 줄 총평 <small id="orAllSub"></small></h3>
+            <div class="repsum" id="orSumHead"></div>
             <div class="sumgrid" id="orSumGrid"></div>
-            <div class="chips" style="margin-top:12px">
+          </div>
+          <div class="lcard"><h3>성격과 기질 <small>점성술 · 사주 · 자미두수</small></h3><div class="rep" id="orRepWho"></div></div>
+          <div class="lcard"><h3>일 · 재능 · 재물 <small>10하우스 · 식상·재성 · 관록·재백궁</small></h3><div class="rep" id="orRepWork"></div></div>
+          <div class="lcard"><h3>관계와 마음 <small>7하우스 · 부처·천이궁</small></h3><div class="rep" id="orRepLove"></div></div>
+          <div class="lcard"><h3>지금 시기 <small>오늘 트랜짓 · 세운 · 대한</small></h3><div class="rep" id="orRepNow"></div></div>
+          <div class="lcard">
+            <h3>더 깊이 보기</h3>
+            <div class="chips">
+              <button class="lbtn" data-go="astro" type="button">점성술 차트 →</button>
+              <button class="lbtn" data-go="saju" type="button">사주 원국 →</button>
+              <button class="lbtn" data-go="ziwei" type="button">자미두수 명반 →</button>
+              <button class="lbtn gold" data-go="tarot" type="button">타로 카드 뽑기 →</button>
+            </div>
+            <div class="chips" style="margin-top:8px">
               <button class="lbtn gold" data-ask="__ALL__" type="button">종합 해석 요청</button>
               <button class="lbtn" data-ask="오늘의 흐름을 네 체계로 짚어 줘." type="button">오늘의 흐름</button>
               <button class="lbtn" data-ask="올해 남은 흐름과 내년 준비를 봐 줘." type="button">올해·내년</button>
               <button class="lbtn" data-ask="요즘 내가 반복하는 패턴과 그 뿌리를 짚어 줘." type="button">반복 패턴</button>
             </div>
+            <div class="lnote">마음에 걸리는 일이 있으면 타로 카드 한 장을 뽑아 그날의 결을 짚어 보세요. 네 체계 중 궁금한 지도는 위 버튼으로 바로 넘어갈 수 있어요.</div>
           </div>
           <div class="lcard"><h3>교차 검증 <small>네 체계가 같은 곳을 가리키는 지점</small></h3><div class="lbig" id="orCross"></div></div>
         </div>
@@ -329,10 +347,11 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
             <h3>출생 프로필 <small>기기에만 저장됩니다</small></h3>
             <div class="plist" id="orProfList"></div>
             <div class="setrow"><label for="orName">이름</label><div class="inp ce" id="orName" contenteditable="true" role="textbox" data-placeholder="예: 나, 은서" spellcheck="false" autocorrect="off" autocapitalize="off"></div></div>
-            <div class="setrow"><label for="orDate">생년월일 (양력)</label><input type="date" id="orDate"></div>
+            <div class="setrow"><label for="orDate">생년월일 (양력)</label><div class="dwrap"><input type="date" id="orDate"></div></div>
             <div class="setrow"><label for="orTime">출생 시간</label>
-              <div class="two"><input type="time" id="orTime"><button class="lbtn" id="orNoTime" type="button">시간 모름</button></div>
+              <div class="two"><div class="dwrap"><input type="time" id="orTime"></div><button class="lbtn" id="orNoTime" type="button">시간 모름</button></div>
             </div>
+            <div class="hintline" id="orDateNote"></div>
             <div class="setrow"><label>성별</label><div class="seg" id="orGender"><button type="button" data-g="female" class="on">여</button><button type="button" data-g="male">남</button></div></div>
             <div class="setrow"><label for="orCity">출생 도시 <span id="orCityNow" class="lq"></span></label>
               <div class="citybox"><div class="inp ce" id="orCity" contenteditable="true" role="combobox" aria-expanded="false" data-placeholder="도시 이름 검색 (서울, 상하이, 도쿄…)" spellcheck="false" autocorrect="off" autocapitalize="off"></div><div class="citylist" id="orCityList"></div></div>
@@ -356,7 +375,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
             <h3>Gemini API 키 <small>키가 없으면 무료 폴백으로 답합니다</small></h3>
             <div class="keyrow"><div class="keybox" id="orKeyBox">저장된 키 없음</div><button class="lbtn" id="orKeyEdit" type="button">입력</button></div>
             <div class="setrow" id="orKeyForm" hidden style="margin-top:10px">
-              <input type="password" id="orKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+              <input type="password" id="orKey" placeholder="AIza… 또는 AQ.…" autocomplete="off" spellcheck="false">
               <div class="chips"><button class="lbtn gold" id="orKeySave" type="button">저장</button><button class="lbtn" id="orKeyDel" type="button">삭제</button><button class="lbtn" id="orKeyCancel" type="button">취소</button></div>
             </div>
             <div class="setrow" style="margin-top:10px"><label for="orModel">모델</label>
@@ -2916,12 +2935,12 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 })();
 </script>
 
-<script src="oracle-lib.js?v=202612081408" defer></script>
-<script src="oracle-data.js?v=202612081408" defer></script>
-<script src="oracle.js?v=202612081408" defer></script>
+<script src="oracle-lib.js?v=202612081447" defer></script>
+<script src="oracle-data.js?v=202612081447" defer></script>
+<script src="oracle.js?v=202612081447" defer></script>
 <script>
 (function(){
-  var V="202612081408";
+  var V="202612081447";
   try{
     fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
       if(!j||!j.v||j.v===V)return;

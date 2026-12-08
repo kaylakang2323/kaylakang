@@ -477,22 +477,24 @@ const OR=window.OR,OD=window.OD;
 const S=OD.SIGNS;
 const fmtDeg=d=>{const x=Math.floor(d),m=Math.round((d-x)*60);return x+'°'+(m<10?'0':'')+m+"'";};
 const el=OD.ELEM;
+function hasJong(w){const x=String(w==null?'':w).trim();if(!x)return false;const c=x.charCodeAt(x.length-1);if(c>=0xAC00&&c<=0xD7A3)return (c-0xAC00)%28!==0;return false;}
+function J(w,pair){const a=pair.split('/');return hasJong(w)?a[0]:a[1];}
 
 /* ---------- 점성술 ---------- */
 function astro(c,tr){
   const sun=c.planets[0],moon=c.planets[1],asc=c.ascSign;
   const out=[];
   out.push({h:'Big 3',p:[
-    `태양은 ${sun.sign.n} ${fmtDeg(sun.deg)}. ${OD.PS[0][sun.signIdx]}. 겉으로 드러나는 정체성과 삶의 방향이 여기에 있습니다.`,
-    `달은 ${moon.sign.n} ${fmtDeg(moon.deg)} ${moon.house}하우스. ${OD.PS[1][moon.signIdx]}. 감정이 안심하는 방식과 가까운 사람에게 기대는 방식입니다.`,
+    `태양은 ${sun.sign.n} ${fmtDeg(sun.deg)}. ${(OD.PS[sun.signIdx]||[])[0]}. 겉으로 드러나는 정체성과 삶의 방향이 여기에 있습니다.`,
+    `달은 ${moon.sign.n} ${fmtDeg(moon.deg)} ${moon.house}하우스. ${(OD.PS[moon.signIdx]||[])[1]}. 감정이 안심하는 방식과 가까운 사람에게 기대는 방식입니다.`,
     `상승궁은 ${asc.sign.n} ${fmtDeg(asc.deg)}. ${asc.sign.asc} ${asc.sign.gift}이 첫인상으로 먼저 나옵니다.`
   ]});
   const order=Object.keys(c.el).sort((a,b)=>c.el[b]-c.el[a]);
   const many=order[0],few=order[order.length-1];
   const modeOrder=Object.keys(c.md).sort((a,b)=>c.md[b]-c.md[a]);
   out.push({h:'원소 균형',p:[
-    `${many} ${c.el[many]} · ${order[1]} ${c.el[order[1]]} · ${order[2]} ${c.el[order[2]]} · ${few} ${c.el[few]}. ${el[many].k}이(가) 중심을 잡고, ${el[few].k}은 상대적으로 적습니다.`,
-    `${modeOrder[0]} ${c.md[modeOrder[0]]}개로 ${OD.MODE[modeOrder[0]].k}이(가) 강합니다. ${c.md[modeOrder[0]]>=5?'한 방향으로 오래 밀어붙이는 힘이 크지만, 전환이 늦어질 수 있습니다.':'여러 힘이 고르게 섞여 있습니다.'}`
+    `${many} ${c.el[many]} · ${order[1]} ${c.el[order[1]]} · ${order[2]} ${c.el[order[2]]} · ${few} ${c.el[few]}. ${el[many].k}${J(el[many].k,'이/가')} 중심을 잡고, ${el[few].k}${J(el[few].k,'은/는')} 상대적으로 적습니다.`,
+    `${modeOrder[0]} ${c.md[modeOrder[0]]}개로 ${OD.MODE[modeOrder[0]].k}${J(OD.MODE[modeOrder[0]].k,'이/가')} 강합니다. ${c.md[modeOrder[0]]>=5?'한 방향으로 오래 밀어붙이는 힘이 크지만, 전환이 늦어질 수 있습니다.':'여러 힘이 고르게 섞여 있습니다.'}`
   ]});
   const hs={};c.planets.forEach(p=>hs[p.house]=(hs[p.house]||0)+1);
   const htop=Object.keys(hs).sort((a,b)=>hs[b]-hs[a])[0];
@@ -502,10 +504,10 @@ function astro(c,tr){
   }
   if(c.aspects.length){
     const a=c.aspects.slice(0,3);
-    out.push({h:'주요 각도',p:a.map(x=>`${x.a.name} ${x.type.n} ${x.b.name} (${fmtDeg(x.orb)}). ${OD.ASPECT_TEXT[x.type.id]([x.a.name,x.b.name])} ${x.a.key}과 ${x.b.key}이(가) 서로를 자극합니다.`)});
+    out.push({h:'주요 각도',p:a.map(x=>`${x.a.name} ${x.type.n} ${x.b.name} (${fmtDeg(x.orb)}). ${OD.ASPECT_TEXT[x.type.id]([x.a.name,x.b.name])} ${x.a.key}${J(x.a.key,'과/와')} ${x.b.key}${J(x.b.key,'이/가')} 서로를 자극합니다.`)});
   }
   if(tr&&tr.list.length){
-    out.push({h:'오늘의 트랜짓',p:tr.list.slice(0,3).map(t=>`지금 ${t.t.name}이(가) 출생 ${t.n.name}에 ${t.type.n} (${fmtDeg(t.orb)}). ${OD.ASPECT_TEXT[t.type.id](['지금의 '+t.t.name,'타고난 '+t.n.name])} 오늘은 ${t.n.key} 쪽에서 변화가 감지됩니다.`)});
+    out.push({h:'오늘의 트랜짓',p:tr.list.slice(0,3).map(t=>`지금 ${t.t.name}${J(t.t.name,'이/가')} 출생 ${t.n.name}에 ${t.type.n} (${fmtDeg(t.orb)}). ${OD.ASPECT_TEXT[t.type.id](['지금의 '+t.t.name,'타고난 '+t.n.name])} 오늘은 ${t.n.key} 쪽에서 변화가 감지됩니다.`)});
   }
   return out;
 }
@@ -539,7 +541,7 @@ function saju(s){
   const godCnt={};s.gods.forEach(g=>godCnt[g.name]=(godCnt[g.name]||0)+1);
   const gtop=Object.keys(godCnt).sort((a,b)=>godCnt[b]-godCnt[a])[0];
   const gi=OD.TEN_GODS.find(g=>g.n===gtop);
-  out.push({h:'십신',p:[`${gtop}이(가) ${godCnt[gtop]}개로 가장 많습니다. ${gi?gi.d:''}`]});
+  out.push({h:'십신',p:[`${gtop}${J(gtop,'이/가')} ${godCnt[gtop]}개로 가장 많습니다. ${gi?gi.d:''}`]});
   const cur=s.daeun.find(d=>{const age=(new Date().getFullYear())-s.instant.y+1;return age>=d.age&&age<d.age+10;});
   if(cur){
     const cs=OD.STEMS[cur.stem],cb=OD.BRANCHES[cur.branch];
@@ -614,6 +616,483 @@ function cross(a,s,z,tr){
 }
 OR.report={astro,saju,ziwei,cross,fmtDeg};
 })();
+/* ===== 마음쉼터 종합관 · 자세히 풀어 쓴 해설 + 종합 리포트 ===== */
+/* o-report.js 뒤에 붙는다. 계산 결과(점성술·사주·자미두수)를 초보자도 읽을 수 있는
+   긴 우리말 문장으로 풀어 내는 것이 이 파일의 일이다. 전문 용어는 먼저 쓰고 바로 뜻을 붙인다. */
+(function(){
+'use strict';
+const OR=window.OR,OD=window.OD;
+const S=OD.SIGNS;
+const fmtDeg=d=>OR.report.fmtDeg(d);
+const sec=(h,s,p,l)=>({h:h,s:s||'',p:p||[],l:l||[]});
+/* 한국어 조사: 앞 글자의 받침에 따라 '이/가', '은/는'을 고른다 */
+function hasJong(w){const t=String(w==null?'':w).trim();if(!t)return false;const c=t.charCodeAt(t.length-1);if(c>=0xAC00&&c<=0xD7A3)return (c-0xAC00)%28!==0;return false;}
+function J(w,pair){const a=pair.split('/');return hasJong(w)?a[0]:a[1];}
+const el_h={불:'열정과 추진',흙:'현실과 지속',공기:'사고와 관계',물:'감정과 공감'};
+
+/* ---------- 별자리별 긴 해석 ---------- */
+const SUN_LONG=[
+'태양이 양자리에 있으면 삶의 중심에 "먼저 시작하는 일"이 놓입니다. 결정이 빠르고, 남들이 아직 망설일 때 이미 첫발을 떼어 놓습니다. 새로운 판을 열고 앞장서는 자리에서 힘이 나며, 뒤에서 기다리는 일은 답답해합니다. 다만 시작한 일을 끝까지 끌고 가는 인내는 다른 자리에서 보충해야 합니다.',
+'태양이 황소자리에 있으면 자기 가치를 천천히 쌓아 올리는 것이 삶의 축입니다. 감각이 좋아 좋은 것을 알아보는 눈이 있고, 한 번 정한 것을 쉽게 바꾸지 않습니다. 손에 잡히는 결과와 안정된 생활이 마음을 편하게 합니다. 변화가 필요할 때 몸이 먼저 굳는 것을 의식적으로 풀어 주면 훨씬 유연해집니다.',
+'태양이 쌍둥이자리에 있으면 말과 글로 자신을 드러내는 사람입니다. 이해가 빠르고 궁금한 것이 많아, 대화 속에서 에너지가 살아납니다. 여러 가지를 동시에 다루는 데 능하고, 사람과 정보를 이어 주는 역할에서 빛납니다. 한 가지를 깊이 파는 힘을 의식해서 붙여 두면 재능이 오래갑니다.',
+'태양이 게자리에 있으면 사람과 기억을 품는 것이 삶의 중심입니다. 정서가 깊고, 곁에 있는 사람이 편안한지를 늘 살핍니다. 익숙한 공간과 가족 같은 관계에서 힘을 얻고, 낯선 곳에서는 시간이 필요합니다. 기분의 파도에 휩쓸리지 않도록 자기만의 안전한 자리를 마련해 두면 좋습니다.',
+'태양이 사자자리에 있으면 표현하고 인정받는 자리에서 빛이 납니다. 따뜻한 자신감이 있어 사람들이 자연스럽게 모이고, 무대가 커질수록 힘이 납니다. 존재 자체로 분위기를 밝히는 사람입니다. 인정이 없을 때 힘이 급격히 빠지는 것을 알아 두면 중심을 지키기가 훨씬 쉽습니다.',
+'태양이 처녀자리에 있으면 다듬고 고쳐 완성도를 높이는 일이 삶의 축입니다. 관찰이 정확하고, 쓸모 있는 개선을 잘 만듭니다. 남들이 지나치는 작은 결함을 먼저 보고 고치려 합니다. 스스로에게 매기는 기준을 조금만 낮추면 같은 재능으로 훨씬 오래 갈 수 있습니다.',
+'태양이 천칭자리에 있으면 관계와 균형 속에서 자신을 완성합니다. 상대의 입장을 먼저 읽고, 판을 매끄럽게 만드는 재주가 있습니다. 혼자보다 함께할 때 판단이 또렷해집니다. 결정을 미루는 습관만 다스리면 사람들 사이에서 가장 신뢰 받는 자리에 섭니다.',
+'태양이 전갈자리에 있으면 얕게 넘어가지 않고 진실까지 파고드는 것이 삶의 축입니다. 한 번 마음을 준 곳에는 깊이 몰입하고, 겉으로 드러나지 않는 것을 알아차립니다. 위기에서 오히려 단단해집니다. 의심이 앞설 때 그 마음을 말로 꺼내는 연습이 관계를 살립니다.',
+'태양이 사수자리에 있으면 더 넓은 세계와 의미를 향해 나아가는 사람입니다. 이야기에 힘이 있고 큰 그림을 잘 그리며, 사람들에게 방향을 제시합니다. 틀에 갇히는 것을 견디지 못합니다. 약속을 가볍게 만들지 않도록 현실의 세부를 챙기면 신뢰가 따라옵니다.',
+'태양이 염소자리에 있으면 자기 자리를 직접 쌓아 올리는 것이 삶의 축입니다. 책임을 견디는 힘이 있고, 시간이 지날수록 단단해집니다. 화려함보다 오래 남는 것을 만드는 쪽에 끌립니다. 성취 뒤에 오는 감정을 미루지 말고 챙겨 주면 훨씬 오래 갑니다.',
+'태양이 물병자리에 있으면 남과 다른 관점으로 세상을 보는 사람입니다. 집단의 흐름을 한 발 떨어져 읽고, 새로운 방식을 먼저 시도합니다. 개인의 자유와 공동의 이익을 함께 생각합니다. 그 거리감이 무관심으로 읽히지 않도록 마음을 한 번씩 내보이면 좋습니다.',
+'태양이 물고기자리에 있으면 경계를 녹이며 사람과 세계를 이어 주는 사람입니다. 공감이 깊고 분위기를 잘 읽으며, 예술과 영성에서 큰 힘을 냅니다. 정해진 규칙보다 눈에 보이지 않는 흐름을 먼저 느낍니다. 경계를 세우는 연습이 이 재능을 지켜 줍니다.'
+];
+const MOON_LONG=[
+'감정이 빠르게 일어나고 빠르게 지나갑니다. 화가 나면 그 자리에서 말하고, 끝나면 미련이 적은 편입니다. 안심은 "지금 바로 움직일 수 있다"는 감각에서 옵니다. 감정을 참는 것보다 빨리 표현하고 빨리 정리하는 쪽이 이 사람에게는 건강합니다.',
+'감정이 천천히 데워지고 한 번 데워지면 오래갑니다. 몸이 편안하고 생활이 흔들리지 않을 때 마음이 놓입니다. 갑작스러운 변화는 감정의 소화가 늦어지므로, 시간을 두고 적응할 여지를 스스로에게 주면 좋습니다.',
+'감정을 말로 풀어야 정리가 됩니다. 혼자 곱씹기보다 누군가에게 이야기할 때 마음이 가벼워집니다. 지루함이 곧 불안이 되어, 새로운 정보와 대화가 안심의 재료가 됩니다. 다만 말이 앞서 감정이 얕게 흘러가지는 않도록 한 번 더 듣는 것이 좋습니다.',
+'감정이 깊고 기억이 오래 남습니다. 가까운 사람의 표정 하나에도 마음이 움직이고, 집처럼 익숙한 공간에서 회복합니다. 오래된 서운함은 말로 꺼내 놓아야 내려놓을 수 있습니다. 돌보는 마음이 크니, 그 돌봄을 자기에게도 쓰는 연습이 필요합니다.',
+'감정이 따뜻하고 표현이 큽니다. 관심과 인정을 받으면 마음이 환해지고, 무시당했다고 느끼면 상처가 깊습니다. 사랑받고 있다는 확신이 있을 때 가장 너그러워집니다. 자존심을 건드리는 말보다 사실을 차분히 확인하는 습관이 관계를 지켜 줍니다.',
+'감정을 정리하고 분석하며 다스립니다. 걱정이 먼저 앞서지만, 할 일을 하나씩 해치우면 마음이 가라앉습니다. 몸의 컨디션이 곧 기분이라는 것을 기억하면 좋습니다. 잘 챙기고 있다는 감각이 이 사람에게는 가장 큰 위로입니다.',
+'감정이 사람 사이의 균형에 달려 있습니다. 분위기가 어긋나면 마음이 불편하고, 관계가 매끄러우면 편안합니다. 싫은 것을 싫다고 말하는 연습이 감정의 소모를 크게 줄여 줍니다. 혼자 있는 시간도 관계만큼 필요합니다.',
+'감정의 깊이가 크고 쉽게 드러내지 않습니다. 한 번 상처받은 기억은 오래 남고, 신뢰를 회복하는 데 시간이 걸립니다. 그만큼 한 번 마음을 열면 끝까지 갑니다. 감정을 숨기기보다 한 사람에게는 보여 주는 것이 이 사람을 지켜 줍니다.',
+'감정이 낙관 쪽으로 기울고, 답답함을 견디지 못합니다. 멀리 보는 관점이 생기면 상처가 줄어듭니다. 자유를 빼앗긴 느낌이 들 때 가장 크게 흔들립니다. 약속과 계획을 가볍게 여기면 관계에서 오해가 생기니 그 부분만 챙기면 좋습니다.',
+'감정을 참고 미루는 편이라 겉으로는 담담해 보입니다. 혼자 견디다 보면 어느 순간 무거워지므로, 작게라도 표현하는 통로가 필요합니다. 성취로 안심하는 경향이 있어, 쉬는 일도 해야 할 일처럼 계획해 두면 마음이 놓입니다.',
+'감정을 한 발 떨어져 관찰합니다. 격렬한 감정보다 이해하려는 태도가 먼저 나오고, 그래서 차갑게 보이기도 합니다. 가까운 사람에게는 설명을 조금 더 붙이면 오해가 사라집니다. 혼자만의 취미와 공부가 감정의 안식처가 됩니다.',
+'감정이 스펀지처럼 주변을 흡수합니다. 분위기에 따라 마음이 크게 움직이고, 혼자 있는 시간에 회복합니다. 사람이 많은 자리 뒤에는 반드시 비우는 시간을 두면 좋습니다. 경계를 정해 두면 깊은 공감을 오래 유지할 수 있습니다.'
+];
+const ASC_LONG=[
+'첫인상은 직진하는 눈빛과 빠른 말투입니다. 들어서는 순간 분위기가 앞으로 당겨지고, 망설임 없는 태도가 먼저 보입니다. 처음 만난 사람은 이 사람을 솔직하고 힘 있는 사람으로 기억합니다.',
+'첫인상은 차분한 목소리와 편안한 존재감입니다. 서두르지 않는 태도가 안정감을 주고, 시간이 갈수록 신뢰가 쌓입니다. 처음에는 조금 느긋해 보일 수 있습니다.',
+'첫인상은 호기심 많은 눈과 재치 있는 대화입니다. 가볍고 밝은 분위기로 금세 가까워지고, 말이 잘 통하는 사람으로 기억됩니다.',
+'첫인상은 부드럽고 조심스러운 태도입니다. 낯선 자리에서는 한 걸음 물러서서 분위기를 살피고, 편해지면 다정함이 드러납니다.',
+'첫인상은 당당한 자세와 밝은 에너지입니다. 존재감이 분명해 사람들의 시선이 자연스럽게 모이고, 분위기를 끌어올립니다.',
+'첫인상은 단정하고 섬세한 태도입니다. 말이 정확하고 군더더기가 없어, 믿을 수 있는 사람으로 읽힙니다.',
+'첫인상은 부드러운 미소와 예의입니다. 상대를 편하게 만드는 재주가 있어, 처음 만난 자리에서도 어색함이 적습니다.',
+'첫인상은 조용하지만 꿰뚫는 시선입니다. 쉽게 속을 드러내지 않고, 말보다 분위기로 강한 집중을 전합니다.',
+'첫인상은 시원한 웃음과 솔직한 말입니다. 자유로운 사람으로 읽히고, 답답한 자리에서 분위기를 트여 줍니다.',
+'첫인상은 차분하고 단정한 태도입니다. 진지함과 책임감이 먼저 보이고, 시간이 지나야 유머가 드러납니다.',
+'첫인상은 독특한 분위기와 거리감 있는 친절입니다. 남들과 다른 결이 보여 기억에 오래 남습니다.',
+'첫인상은 부드럽고 몽환적인 분위기입니다. 말보다 공기로 기억되고, 사람들은 이 사람 앞에서 조금 마음을 놓습니다.'
+];
+const EL_HI={
+불:'불이 많으면 먼저 움직이고 나중에 설명합니다. 추진력과 용기가 강점이고, 결정이 막히는 자리에서 앞장서는 힘이 납니다. 다만 열정이 꺼질 때의 공백을 견디는 힘을 함께 길러야 오래 갑니다.',
+흙:'흙이 많으면 눈에 보이고 손에 잡히는 것만 믿습니다. 꾸준함과 현실감이 강점이고, 한 번 세운 기반은 쉽게 무너지지 않습니다. 새로운 방식이 들어올 때 문을 닫지 않도록 여유를 두는 것이 좋습니다.',
+공기:'공기가 많으면 생각과 말로 관계를 만듭니다. 이해가 빠르고 관점이 유연해, 복잡한 상황을 정리하는 데 능합니다. 다만 감정의 결을 놓치면 설명이 차갑게 들릴 수 있습니다.',
+물:'물이 많으면 분위기와 감정을 먼저 읽습니다. 공감이 깊고 사람의 마음을 잘 헤아립니다. 경계가 흐려지기 쉬우니, 자기를 지키는 선을 그려 두면 재능이 오래갑니다.'
+};
+const EL_LO={
+불:'불이 적으면 결정 앞에서 한 번 더 생각하는 편입니다. 무리하지 않는 안정감이 장점이지만, 미룬 결정이 쌓이면 기회가 먼저 지나갑니다.',
+흙:'흙이 적으면 일상의 루틴이 흔들리기 쉽습니다. 아이디어는 많은데 몸이 붙지 않으니, 정해진 시간과 자리를 하나 만드는 것이 큰 도움이 됩니다.',
+공기:'공기가 적으면 말보다 감정과 경험으로 소통합니다. 진심은 전해지지만 설명이 부족해 오해가 생기기 쉬우니, 한 문장만 더 붙이면 좋습니다.',
+물:'물이 적으면 감정을 뒤로 미루고 일을 먼저 합니다. 견디는 힘은 좋지만, 쌓인 감정을 비우는 시간이 꼭 필요합니다.'
+};
+const EL_MID={
+불:'불은 적당히 있어 필요할 때 힘을 낼 수 있습니다.',
+흙:'흙은 적당히 있어 현실을 챙기는 힘이 있습니다.',
+공기:'공기는 적당히 있어 생각과 대화가 막히지 않습니다.',
+물:'물은 적당히 있어 감정을 읽는 눈이 열려 있습니다.'
+};
+const MODE_HI={
+활동:'활동이 많으면 시작하는 힘이 큽니다. 새 일을 벌이고 첫발을 떼는 데 능하지만, 마무리가 흐려지기 쉽습니다. 끝내는 사람을 곁에 두거나 마감을 작게 쪼개 두면 성과가 남습니다.',
+고정:'고정이 많으면 한 번 잡은 것을 끝까지 밀고 갑니다. 지구력이 강점이고, 어려움이 와도 자리를 지킵니다. 변화가 필요할 때 몸이 늦게 반응하므로, 일부러 새 자극을 넣어 두면 굳지 않습니다.',
+변통:'변통이 많으면 상황에 맞춰 빠르게 바꿉니다. 적응이 빠르고 여러 역할을 오가는 데 능합니다. 오래 붙잡아야 하는 일에서 집중이 흩어지니, 하나를 고르는 연습이 필요합니다.'
+};
+const MODE_LO={
+활동:'활동이 적으면 스스로 판을 열기보다 주어진 틀 안에서 힘을 냅니다. 안정적이지만 시작이 늦어질 수 있어, 작은 첫 행동을 정해 두면 좋습니다.',
+고정:'고정이 적으면 마무리와 유지가 약해집니다. 마음이 바뀌는 대로 흘러가니, 정해진 루틴 하나를 지키는 것이 중심을 잡아 줍니다.',
+변통:'변통이 적으면 갑작스러운 변화에 시간이 필요합니다. 예측 가능한 환경에서 강하고, 변화가 올 때는 준비 기간을 미리 두면 흔들리지 않습니다.'
+};
+const MODE_MID={
+활동:'활동은 적당히 있어 필요할 때 시작할 수 있습니다.',
+고정:'고정은 적당히 있어 한 번 잡은 일을 지킬 힘이 있습니다.',
+변통:'변통은 적당히 있어 상황이 바뀌면 맞춰 갈 수 있습니다.'
+};
+const PLANET_MEET={
+sun:'정체성과 삶의 방향',moon:'감정과 안심의 조건',mercury:'생각과 말',venus:'애정과 가치',mars:'의지와 추진',
+jupiter:'확장과 믿음',saturn:'책임과 한계',uranus:'변화와 독창성',neptune:'꿈과 영감',pluto:'변형과 집중',node:'성장의 방향'
+};
+const ASPECT_BODY={
+conj:'두 힘이 한자리에 겹쳐 있어, 두 주제가 따로 움직이지 않고 같은 사건에서 함께 드러납니다. 한쪽이 기울면 다른 쪽도 함께 기울기 때문에, 하나를 다루면 둘이 같이 풀립니다.',
+opp:'서로 반대편에서 당깁니다. 한쪽을 밀면 다른 쪽이 비어 버리므로, 어느 하나를 고르기보다 두 요구를 번갈아 채워 주는 방식이 필요합니다. 이 긴장은 사람 사이에서 특히 자주 나타납니다.',
+tri:'편안한 각도로 이어져 노력하지 않아도 힘이 나옵니다. 다만 너무 자연스러워 스스로 장점으로 여기지 못할 수 있습니다. 의식해서 쓰면 가장 안정적인 재능이 됩니다.',
+sqr:'부딪히며 서로를 자극합니다. 편하지는 않지만 이 마찰이 실제로 움직이게 만드는 힘입니다. 같은 자리에서 반복되는 갈등이 있다면 대개 이 각도가 원인입니다.',
+sxt:'가볍게 연결되어 작은 계기로 기회가 열립니다. 먼저 말을 걸고 먼저 제안하는 쪽이 이 기회를 가져갑니다.'
+};
+const ASPECT_SHORT={conj:'두 주제가 한꺼번에 움직입니다.',opp:'반대편에서 당기니 균형을 잡아야 합니다.',tri:'자연스럽게 흘러 힘이 덜 듭니다.',sqr:'마찰이 생기지만 그만큼 실제로 움직입니다.',sxt:'작은 계기로 기회가 열립니다.'};
+const TRANSIT_FEEL={
+sun:'자기 자리와 방향을 다시 확인하게 되는',moon:'기분의 결이 하루 안에서 크게 흔들리는',mercury:'말과 계약, 문서가 오가는',
+venus:'관계와 돈의 결이 부드러워지는',mars:'밀어붙이는 힘이 세지고 부딪히기 쉬운',jupiter:'기회가 넓어지고 동시에 과해지기 쉬운',
+saturn:'미뤄 둔 책임이 정리되는',uranus:'예상하지 못한 변화가 들어오는',neptune:'경계가 흐려지고 영감이 스미는',pluto:'오래된 것이 끝나고 다시 짜이는'
+};
+
+/* ---------- 사주 ---------- */
+const STEM_LONG={
+갑:'갑목은 곧게 자라는 큰 나무입니다. 방향이 정해지면 밀고 나가는 힘이 있고, 이유와 명분이 분명해야 움직입니다. 자라나는 것을 좋아해 배움과 성장에 대한 욕구가 큽니다. 반대로 굽히는 일을 못 견뎌 답답함을 만들기도 하니, 때로는 유연하게 휘는 법을 익히면 훨씬 멀리 갑니다.',
+을:'을목은 풀과 덩굴입니다. 단단한 바위 옆에서도 길을 찾아 뻗는 유연함이 있고, 사람과 관계 속에서 힘을 냅니다. 혼자 밀기보다 상황을 엮어 목표에 이르는 방식입니다. 기댈 곳이 없으면 힘이 빠지므로, 자기만의 뿌리를 함께 만들어 두면 좋습니다.',
+병:'병화는 한낮의 태양입니다. 밝고 드러내는 힘이 강해 존재 자체로 분위기를 바꾸고, 숨기는 일을 어려워합니다. 사람들 앞에서 힘을 내고 인정받을 때 더 크게 빛납니다. 지나치게 밝히려다 자기 속을 비우지 않도록, 혼자 충전하는 시간을 챙기면 좋습니다.',
+정:'정화는 촛불입니다. 가까운 곳을 밝히고 집중력이 좋으며, 섬세하게 사람을 살핍니다. 큰 무대보다 한 사람 곁에서 힘을 내고, 자기 사람을 위해 오래 타오릅니다. 연료를 아껴 쓰듯 자신을 돌보는 시간이 이 사람에게는 특히 중요합니다.',
+무:'무토는 산입니다. 묵직하게 자리를 지키고 끝까지 견디는 힘이 있어, 어려울 때 사람들이 기대는 자리가 됩니다. 쉽게 흔들리지 않는 대신 바뀌어야 할 때도 움직이지 않을 수 있습니다. 유연함을 조금 더하면 같은 힘으로 훨씬 멀리 갑니다.',
+기:'기토는 밭입니다. 받아들이고 길러 내는 실용적인 힘이 있고, 사람과 일을 키우는 데 능합니다. 겉으로 드러나는 성취보다 뒤에서 만드는 결실이 많습니다. 무엇을 심을지 고르는 일이 성과를 크게 좌우합니다.',
+경:'경금은 바위와 칼입니다. 결단이 빠르고 의리를 중시하며, 불필요한 것을 잘라 내는 힘이 있습니다. 말이 직설적이어서 오해를 만들기도 하지만, 그만큼 믿을 수 있는 사람으로 읽힙니다. 자르기 전에 한 번 더 듣는 습관이 관계를 지켜 줍니다.',
+신:'신금은 보석입니다. 결이 고운 감각과 완성도를 추구하고, 작은 차이를 알아보는 눈이 있습니다. 섬세함이 강점이지만 스스로에게 엄격해지기 쉬우니, 다그치지 않는 연습이 필요합니다.',
+임:'임수는 바다입니다. 넓게 흐르며 크게 품는 스케일이 있고, 큰 그림을 보는 눈이 있습니다. 사람을 담아 내는 힘이 크지만 방향이 없으면 흘러 넘칩니다. 강과 배수로를 정하듯 기준을 세우면 힘이 한곳으로 모입니다.',
+계:'계수는 비와 이슬입니다. 섬세하게 스며들어 사람과 상황을 읽고, 조용히 필요한 곳을 채웁니다. 강하게 밀어붙이는 방식보다 스며드는 방식이 잘 맞습니다. 물기가 고이지 않도록 흘려보내는 통로를 만들어 두면 마음이 가벼워집니다.'
+};
+const STEM_SHORT={갑:'곧게 뻗는 사람',을:'유연하게 엮는 사람',병:'밝게 드러내는 사람',정:'곁을 밝히는 사람',무:'자리를 지키는 사람',기:'길러 내는 사람',경:'결단하는 사람',신:'결을 다듬는 사람',임:'크게 품는 사람',계:'스며드는 사람'};
+const EL_HI_S={목:'목이 많으면 계획과 성장에 대한 욕구가 앞섭니다. 시작하는 일이 많아지고 남을 이끌려는 마음도 커집니다. 결실을 만드는 화(火)와 마무리를 잡아 주는 금(金)의 역할이 함께 필요합니다.',
+화:'화가 많으면 표현이 빠르고 열정이 앞섭니다. 감정도 빠르게 올라오고 빠르게 꺼집니다. 열기를 담아 둘 토(土)의 안정과, 결과를 남기는 금(金)의 마무리가 필요합니다.',
+토:'토가 많으면 안정과 신뢰에 강하고 사람을 품는 힘이 큽니다. 다만 무거워지고 미루는 힘도 함께 커지니, 움직임을 만들어 두는 것이 좋습니다. 물(水)과 목(木)이 흐름을 열어 줍니다.',
+금:'금이 많으면 결단과 정리가 빠릅니다. 기준이 분명한 대신 사람과 일을 자주 잘라 내게 되니, 남길 것을 남기는 연습이 필요합니다. 화(火)의 온기가 그 결단을 부드럽게 만듭니다.',
+수:'수가 많으면 생각이 깊고 재치가 있으며 상대의 속을 잘 읽습니다. 머릿속이 넘치면 결단이 늦어지니, 기준을 숫자로 잡아 두면 좋습니다. 목(木)이 그 생각을 밖으로 꺼내 줍니다.'};
+const EL_LO_S={목:'목이 적으면 새로 시작하고 키우는 힘이 약해집니다. 아이디어는 있어도 첫발이 무거우니, 배움과 새 시도를 작게 자주 해 보는 것이 좋습니다.',
+화:'화가 적으면 속으로 삭이면서 겉으로 드러내지 않습니다. 열정이 안에서만 돌지 않도록 말과 표정으로 내보내는 연습이 좋습니다.',
+토:'토가 적으면 일상의 기반이 흔들리기 쉽습니다. 생활의 틀과 몸을 붙여 두는 루틴이 곧 균형이 됩니다.',
+금:'금이 적으면 정리가 늦어지고 붙잡는 힘이 강해집니다. 작은 결단을 자주 내리는 습관이 흐름을 만들어 줍니다.',
+수:'수가 적으면 감정과 직관을 드러내는 데 익숙하지 않습니다. 쉬는 시간과 몸을 돌보는 일이 부족한 기운을 채워 줍니다.'};
+const GOD_LINE={
+비견:'내 일을 내 방식으로 해야 힘이 나고, 남과 같은 자리에 서면 경쟁심이 살아납니다.',
+겁재:'판이 커질수록 힘이 나지만, 몫을 나누는 계산이 흐려지면 손해가 생깁니다.',
+식신:'편안하게 잘하는 일이 있어, 그것을 반복하면 자연스럽게 성과가 됩니다.',
+상관:'재주가 밖으로 드러나고 말이 세집니다. 기존 방식을 바꾸는 자리에서 빛납니다.',
+편재:'기회를 잡는 감각이 있고 돈이 크게 도는 자리입니다. 관리보다 활동에서 벌이가 나옵니다.',
+정재:'계획과 관리로 차곡차곡 쌓는 자리입니다. 성실함이 곧 돈이 됩니다.',
+편관:'압박과 경쟁 속에서 단단해집니다. 위기 대응이 강점이지만 긴장을 오래 안고 삽니다.',
+정관:'원칙과 책임으로 신뢰를 쌓습니다. 조직이나 제도 안에서 인정받는 자리입니다.',
+편인:'남다른 시선과 몰입이 있어, 남이 가지 않는 길에서 답을 찾습니다.',
+정인:'배움과 보호를 받는 자리입니다. 문서·공부·자격과 인연이 깊습니다.'
+};
+const PIL_MEAN={y:'년주는 초년과 뿌리, 집안의 분위기를 봅니다.',m:'월주는 청년기와 부모·직장, 사회로 나가는 문을 봅니다.',d:'일주는 나 자신과 배우자, 생활의 중심을 봅니다.',h:'시주는 말년과 자녀·후배, 미래의 방향을 봅니다.'};
+
+/* ---------- 자미두수 ---------- */
+const GONG_MEAN={
+명궁:'나 자신과 타고난 성향',형제:'형제·친구·동료와의 거리',부처:'배우자와 가장 가까운 인연',자녀:'자녀와 창작물',
+재백:'돈을 벌고 쓰는 방식',질액:'몸과 마음의 건강',천이:'집 밖에서의 활동과 이동',노복:'사람을 쓰고 곁에 두는 방식',
+관록:'일과 사회적 자리',전택:'집과 재산',복덕:'마음의 여유와 즐거움',부모:'부모·윗사람·문서'
+};
+const MAIN_LONG={
+자미:'자미성은 사람을 이끄는 중심별입니다. 스스로 판을 짜고 기준을 세우는 자리에서 빛나며, 책임을 지는 것을 자연스럽게 여깁니다. 인정욕이 강해 무시당했다고 느끼면 크게 흔들리지만, 그만큼 자존심을 지키려는 힘이 사람들을 이끕니다.',
+천기:'천기성은 머리와 전략의 별입니다. 계산이 빠르고 계획적이며, 남보다 한 수 앞을 읽습니다. 생각이 많아 망설이는 순간이 있지만, 그 숙고가 위기를 미리 막아 줍니다.',
+태양:'태양성은 드러남과 베풂의 별입니다. 밝고 공적인 역할에 강하며, 사람들 앞에서 존재감이 커집니다. 남을 위해 쓰다가 정작 자기를 비우기 쉬우니, 받는 일에도 익숙해질 필요가 있습니다.',
+무곡:'무곡성은 실행과 재물의 별입니다. 추진력이 좋고 손에 잡히는 성과를 만듭니다. 말이 직설적이어서 오해를 만들 수 있지만, 그만큼 약속을 지키는 사람으로 읽힙니다.',
+천동:'천동성은 복과 유연함의 별입니다. 낙천적이고 적응이 빨라 어디서든 편안함을 만듭니다. 편안함을 좋아해 추진이 느려지기도 하니, 마감을 정해 두면 장점만 남습니다.',
+염정:'염정성은 집중과 정리의 별입니다. 결벽에 가까운 기준과 강한 몰입이 특징이고, 한번 파고들면 쉽게 나오지 않습니다. 스스로에게 엄격해지는 만큼 주변에도 기준이 높아질 수 있습니다.',
+천부:'천부성은 재고와 안정의 별입니다. 관리와 축적에 강하고, 조직의 살림을 맡는 자리에 어울립니다. 크게 벌이기보다 지키고 늘리는 방식으로 재물이 모입니다.',
+태음:'태음성은 감성과 재물의 별입니다. 섬세한 감각과 부드러운 관리 능력이 있고, 사람의 마음을 읽는 데 능합니다. 감정 기복이 생길 수 있어, 마음이 흔들릴 때 결정을 미루는 것이 좋습니다.',
+탐랑:'탐랑성은 욕망과 호기심의 별입니다. 원하는 것을 향해 거침없이 가고, 여러 가지를 동시에 벌이기를 좋아합니다. 그 에너지가 삶을 넓히지만, 하나를 고르는 순간 성과가 커집니다.',
+거문:'거문성은 말과 논리의 별입니다. 언변이 좋고 비판적이며, 말로 사람을 얻기도 잃기도 합니다. 설명이 정확해 신뢰를 얻는 자리가 있고, 말이 앞설 때 관계가 상할 수 있습니다.',
+천상:'천상성은 원칙과 보좌의 별입니다. 규칙을 세우고 뒤에서 판을 정리하는 힘이 있습니다. 앞에 서기보다 구조를 만드는 쪽에서 오래 인정받습니다.',
+천량:'천량성은 어른과 보호의 별입니다. 경험과 원칙으로 사람을 품고, 어려운 사람을 돕는 자리에 섭니다. 고집이 세질 수 있어, 새로운 세대의 방식을 들여오면 더 넓어집니다.',
+칠살:'칠살성은 결단과 돌파의 별입니다. 위기에서 강하고 승부사 기질이 있습니다. 밀어붙여야 할 때 힘이 나지만, 쉬어야 할 때를 놓치면 소모가 커집니다.',
+파군:'파군성은 개혁과 소모의 별입니다. 판을 뒤집는 힘이 있어 낡은 것을 끝내고 새로 시작합니다. 무엇이든 다시 시작해야 하는 대가가 따르므로, 한 번의 개혁에 힘을 모으는 것이 좋습니다.'
+};
+const SIHUA_MEAN=['화록 — 기회와 이득이 붙는 자리입니다. 돈과 인연이 이 별을 통해 들어옵니다.',
+'화권 — 주도권과 권한이 붙는 자리입니다. 이 별의 주제에서 결정권을 쥐게 됩니다.',
+'화과 — 인정과 평판이 붙는 자리입니다. 이름과 문서, 사람들의 신뢰가 따라붙습니다.',
+'화기 — 걸림과 집착이 붙는 자리입니다. 이 별의 주제에서 막힘이 반복되고 마음이 오래 붙듭니다.'];
+function mutKo(m){return ({'禄':'록','祿':'록','权':'권','權':'권','科':'과','忌':'기','록':'록','권':'권','과':'과','기':'기'})[m]||m||'';}
+function mutName(m){return ({록:'화록',권:'화권',과:'화과',기:'화기'})[mutKo(m)]||mutKo(m);}
+const SIHUA_NAME=['화록','화권','화과','화기'];
+const SIHUA_SHORT=['기회와 이득이 붙습니다.','주도권이 붙습니다.','인정과 평판이 붙습니다.','걸림과 집착이 붙습니다.'];
+
+/* ================= 점성술: 자세히 ================= */
+function planetByName(c,n){return c.planets.find(p=>p.name===n)||null;}
+function astroDeep(c,tr){
+  const out=[];
+  const sun=c.planets[0],moon=c.planets[1],asc=c.ascSign;
+  const sunR=planetByName(c,sun.sign.ruler);
+  out.push(sec('태양 — 나는 어떤 사람인가','정체성과 삶의 방향',[
+    `태양이 ${sun.sign.n} ${fmtDeg(sun.deg)}, ${sun.house}하우스에 있습니다. ${SUN_LONG[sun.signIdx]}`,
+    `${sun.house}하우스는 ${OD.HOUSES[sun.house-1].k}의 자리입니다. 여기에 태양이 있으니 ${OD.HOUSES[sun.house-1].d}${J(OD.HOUSES[sun.house-1].d,'이/가')} 인생에서 반복해서 중요해집니다. 이 주제에 힘을 쏟을 때 스스로가 살아 있다고 느낍니다.`+
+      (sunR?` 이 별자리를 이끄는 행성은 ${sun.sign.ruler}이고, 차트에서 ${sunR.name}은 ${sunR.sign.n} ${sunR.house}하우스에 있습니다. 태양의 힘은 그 자리를 통해 밖으로 나갑니다.`:'')
+  ]));
+  out.push(sec('달 — 마음이 안심하는 방식','감정과 가까운 관계',[
+    `달이 ${moon.sign.n} ${fmtDeg(moon.deg)}, ${moon.house}하우스에 있습니다. ${MOON_LONG[moon.signIdx]}`,
+    `달은 겉으로 드러나는 성격이 아니라, 문을 닫고 혼자 있을 때의 모습입니다. 가까운 사람에게만 보이는 이 결을 이해하면, 이 사람이 왜 어떤 순간에 지치고 어떤 순간에 회복하는지가 분명해집니다. ${moon.house}하우스에 달이 있어 ${OD.HOUSES[moon.house-1].d}${J(OD.HOUSES[moon.house-1].d,'이/가')} 마음의 안식처가 됩니다.`
+  ]));
+  out.push(sec('상승궁 — 사람들이 처음 보는 나','첫인상과 바깥으로 나가는 방식',[
+    `상승궁은 ${asc.sign.n} ${fmtDeg(asc.deg)}입니다. ${ASC_LONG[asc.i]}`,
+    `상승궁은 태어난 시각과 장소로 정해지므로, 출생 시간이 바뀌면 이 부분이 가장 크게 달라집니다. 지금은 ${OR.LS&&OR.LS.get?'' :''}${c.system==='whole'?'홀사인':'플라시디우스'} 하우스로 계산했고, 그래서 1하우스의 문이 ${asc.sign.n}에서 열립니다.`
+  ]));
+  const order=Object.keys(c.el).sort((a,b)=>c.el[b]-c.el[a]);
+  const top=order[0],bottom=order[order.length-1];
+  const elLines=order.map(e=>`${e}(${el_h[e]}) ${c.el[e]}개 — ${e===top?EL_HI[e]:e===bottom?EL_LO[e]:EL_MID[e]}`);
+  out.push(sec('원소 균형 — 무엇으로 세상을 만나는가','불 · 흙 · 공기 · 물',[
+    `열 개의 행성이 네 원소에 이렇게 나뉘어 있습니다. 가장 많은 ${top}${J(top,'이/가')} 이 사람의 기본 태도를 만들고, 가장 적은 ${bottom}${J(bottom,'은/는')} 의식해서 채워야 하는 자리입니다.`,
+    ...elLines
+  ]));
+  const mo=Object.keys(c.md).sort((a,b)=>c.md[b]-c.md[a]);
+  const mtop=mo[0],mbot=mo[mo.length-1];
+  out.push(sec('모드 균형 — 일을 시작하고 끝내는 방식','활동 · 고정 · 변통',[
+    ...mo.map(m=>`${m}(${OD.MODE[m].k}) ${c.md[m]}개 — ${m===mtop?MODE_HI[m]:m===mbot?MODE_LO[m]:MODE_MID[m]}`)
+  ]));
+  const hs={};c.planets.forEach(p=>hs[p.house]=(hs[p.house]||0)+1);
+  const crowded=Object.keys(hs).filter(h=>hs[h]>=2).sort((a,b)=>hs[b]-hs[a]);
+  if(crowded.length){
+    out.push(sec('행성이 모인 자리','하우스 강조',crowded.slice(0,3).map(h=>{
+      const H=OD.HOUSES[h-1];
+      return `${h}하우스에 행성 ${hs[h]}개 — ${H.k}. ${H.d}${J(H.d,'이/가')} 이 사람의 삶에서 여러 번 되풀이되는 주제입니다. 여기에 에너지가 몰리므로, 이 영역은 잘 풀면 가장 큰 힘이 되고 막히면 가장 오래 붙잡습니다.`;
+    })));
+  }
+  out.push(sec('행성별 자리 풀이','각 행성이 무슨 일을 하는가',[],
+    c.planets.map((p,i)=>`${p.name}(${PLANET_MEET[p.id]}) — ${p.sign.n} ${p.house}하우스${p.retro?' 역행':''}. ${(OD.PS[p.signIdx]||[])[i]||p.sign.key}.`)));
+  if(c.aspects.length){
+    out.push(sec('주요 각도 — 타고난 힘의 배선','정확한 순서 상위 5개',c.aspects.slice(0,5).map(a=>
+      `${a.a.name} ${a.type.gl} ${a.b.name} (${fmtDeg(a.orb)}, ${a.type.n}) — ${ASPECT_BODY[a.type.id]}`)));
+    const tight=c.aspects[0];
+    out.push(sec('가장 강한 각도 하나','',[
+      `${tight.a.name}${J(tight.a.name,'과/와')} ${tight.b.name}의 ${tight.type.n}${J(tight.type.n,'이/가')} ${fmtDeg(tight.orb)}로 가장 정확합니다. 이 조합은 이 사람이 무의식적으로 가장 자주 쓰는 힘입니다. ${tight.a.name}${J(tight.a.name,'은/는')} ${PLANET_MEET[tight.a.id]}, ${tight.b.name}${J(tight.b.name,'은/는')} ${PLANET_MEET[tight.b.id]}${J(PLANET_MEET[tight.b.id],'을/를')} 맡고 있으니, 두 주제가 한 사건에서 같이 움직이는 패턴을 살펴보면 자기 이해가 빨라집니다.`
+    ]));
+  }else{
+    out.push(sec('주요 각도','',['2.5° 안에 들어오는 주요 각도가 없습니다. 행성들이 각자 독립적으로 움직이는 배치로, 한 가지 일에 몰리기보다 여러 영역을 따로 운영하는 삶이 어울립니다.']));
+  }
+  if(tr){
+    const tl=tr.list.slice(0,4);
+    out.push(sec('오늘의 트랜짓 — 지금 하늘이 어디를 건드리는가','체감으로 읽기',[
+      `오늘 달은 ${tr.moon.sign.n} ${tr.moon.house}하우스에 있습니다. 달은 하루에 한 별자리를 지나가므로, 오늘 하루의 기분은 ${tr.moon.sign.gift} 쪽으로 기울기 쉽습니다.`,
+      ...(tl.length?tl.map(t=>`지금 ${t.t.name}${J(t.t.name,'이/가')} 출생 ${t.n.name}에 ${t.type.n} (${fmtDeg(t.orb)}) — ${TRANSIT_FEEL[t.t.id]||''} 시기입니다. ${ASPECT_SHORT[t.type.id]} 이 자극은 ${t.n.key} 쪽에서 먼저 느껴집니다.`)
+        :['지금은 2.5° 안에 들어오는 주요 트랜짓이 없습니다. 하늘이 조용한 시기로, 큰 변화보다 해 오던 일을 정리하기에 좋습니다.'])
+    ]));
+  }
+  return out;
+}
+
+/* ================= 사주: 자세히 ================= */
+function godCounts(s){const o={};s.gods.forEach(g=>{o[g.name]=(o[g.name]||0)+1;});return o;}
+function groupCount(gc,names){return names.reduce((a,n)=>a+(gc[n]||0),0);}
+function sajuDeep(s){
+  const out=[],me=OD.STEMS[s.dp.stem],mb=OD.BRANCHES[s.dp.branch];
+  out.push(sec('일간 — 타고난 성정','일주 천간',[
+    `일간은 ${me.n}(${me.han}) ${me.el}·${me.yang?'양':'음'}, ${me.img}입니다. 사주에서 "나"를 뜻하는 글자이고, 모든 해석의 기준이 됩니다. ${STEM_LONG[me.n]}`,
+    `일진(日辰)은 ${me.n}${mb.n}입니다. 겉으로 드러나는 천간과 속에 깔린 지지가 ${me.el}${J(me.el,'과/와')} ${mb.el}${J(mb.el,'을/를')} 이루고 있어, ${me.el===mb.el?'평소의 모습과 마음속 바탕이 크게 어긋나지 않습니다.':'겉으로 보이는 방식과 속에 깔린 바탕이 조금 다릅니다. 말과 행동이 따로 읽히는 순간이 있다면 여기서 나옵니다.'}`
+  ]));
+  const st=s.strength;
+  const stMain=st.label==='신강'
+    ?'힘이 강한 사주(신강)는 무엇이든 자기 뜻대로 밀 수 있다는 장점이 있습니다. 다만 주변의 도움을 굳이 쓰지 않으려 해 일이 무거워지기 쉽습니다. 재성(일과 돈)과 식상(표현)으로 그 힘을 밖으로 흘려보내고, 관성(규칙)으로 틀을 세우는 것이 균형에 좋습니다.'
+    :st.label==='신약'
+    ?'혼자 밀어붙이기보다 나를 도와주는 사람·환경·루틴이 결과를 크게 바꾸는 사주(신약)입니다. 인성(배움·보호)과 비겁(동료)을 가까이 두는 것이 개운의 핵심입니다. 무리하게 판을 키우기보다 잘 맞는 자리를 골라 안정을 만들고, 그 위에서 천천히 확장하는 방식이 오래 갑니다.'
+    :'힘의 균형이 잡힌 사주(중화)입니다. 상황에 따라 밀기도 하고 물러서기도 하며, 어디에 놓여도 자기 몫을 해냅니다. 균형은 유지해야 하는 성질이라, 생활의 리듬과 몸 상태가 흐려지지 않게 관리하는 것이 곧 운을 지키는 일입니다.';
+  out.push(sec(`일간의 힘 — ${st.label}`,'강약과 균형 잡기',[
+    `월령과 주변의 도움을 점수로 계산하면 ${st.score.toFixed(1)}점, ${st.label}입니다. 강약은 좋고 나쁨이 아니라 힘을 쓰는 방식의 차이입니다.`,
+    stMain,
+    `개운(운을 여는 일)은 크게 보면 두 가지입니다. 부족한 기운을 채우는 일과, 넘치는 기운을 밖으로 흘려보내는 일. ${st.label==='신강'?'이 사주는 후자에 가깝습니다. 잘하는 일을 밖으로 꺼내 쓰고, 혼자 감당하지 말고 나눠 맡기는 습관이 운을 가볍게 만듭니다.':st.label==='신약'?'이 사주는 전자에 가깝습니다. 부족한 기운을 채우는 사람·배움·루틴을 가까이 두는 것이 먼저이고, 그다음에 밖으로 꺼내는 일을 늘리면 됩니다.':'이 사주는 둘 다 조금씩 필요합니다. 잘하는 일은 밖으로 꺼내 쓰고, 부족한 기운은 사람과 루틴으로 채우는 방식이 균형을 지켜 줍니다.'}`
+  ]));
+  const order=OD.EL_ORDER.slice().sort((a,b)=>s.elW[b]-s.elW[a]);
+  const many=order[0],few=order[order.length-1];
+  out.push(sec('오행 분포 — 어디에 힘이 쏠려 있는가','목 · 화 · 토 · 금 · 수',[
+    ...OD.EL_ORDER.map(e=>{const v=s.elW[e];const tail=v>=3?EL_HI_S[e]:(v<=1?EL_LO_S[e]:`${e}${J(e,'은/는')} 무난한 편으로, 필요할 때 꺼내 쓸 수 있습니다.`);return `${e} ${v.toFixed(1)} — ${tail}`;}),
+    `가장 강한 ${many}의 힘이 자연스럽게 나오고, 가장 적은 ${few}은 의식해서 채워야 합니다. 보통은 부족한 기운을 생활 속에서 더하는 쪽이 효과가 빠릅니다.`
+  ]));
+  const gc=godCounts(s);
+  const PIL=['y','m','d','h'].filter(k=>k!=='h'||s.hp);
+  const gl=[];
+  PIL.forEach(k=>{
+    s.gods.filter(g=>g.pillar===k).forEach(g=>{
+      const tg=OD.TEN_GODS.find(x=>x.n===g.name);
+      gl.push(`${({y:'년주',m:'월주',d:'일주',h:'시주'})[k]} ${g.pos} — ${g.name}(${tg?tg.k:''}): ${GOD_LINE[g.name]}`);
+    });
+  });
+  out.push(sec('십신 — 어떤 자리가 열려 있는가','일간을 기준으로 본 관계',[
+    ...gl,
+    `십신은 많고 적음보다 "어디에 있는지"가 중요합니다. 같은 편(비견·겁재)이 많으면 자기 힘으로 가려는 마음이 크고, 식상(식신·상관)이 많으면 표현과 재주로 나가며, 재성(정재·편재)은 일과 돈, 관성(정관·편관)은 책임과 자리, 인성(정인·편인)은 배움과 보호를 뜻합니다. 이 사주는 ${Object.keys(gc).sort((a,b)=>gc[b]-gc[a]).slice(0,2).map(n=>`${n} ${gc[n]}개`).join(', ')}${J('개','이/가')} 눈에 띄어, 그 주제가 인생에서 되풀이됩니다.`
+  ]));
+  const nowAge=new Date().getFullYear()-s.instant.y+1;
+  const cur=s.daeun.find(d=>nowAge>=d.age&&nowAge<d.age+10);
+  const dl=[];
+  s.daeun.slice(0,7).forEach(d=>{
+    const tg=OR.saju.tenGod(s.dp.stem,d.stem);
+    dl.push(`${d.age}세(${d.from}~${d.to}) ${OD.STEMS[d.stem].n}${OD.BRANCHES[d.branch].n} — ${tg}${cur&&cur.age===d.age?' ◀ 지금':''}: ${GOD_LINE[tg]}`);
+  });
+  out.push(sec('대운 — 10년 단위의 흐름',`${s.daeunDir} · ${s.daeunStart?s.daeunStart.years+'세 '+s.daeunStart.months+'개월부터':'계산 전'}`,dl));
+  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
+  const seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
+  out.push(sec(`올해 — ${s.seunYear}년 세운`,'올해의 자리',[
+    `올해는 ${se.n}${sb.n}(${se.img})의 해입니다. 일간 기준으로 ${seg}의 자리가 열리므로, ${GOD_LINE[seg]}`,
+    `오늘 일진은 ${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}일입니다. 일진은 하루 단위의 기운이라, 큰 결정보다 그날의 컨디션과 만남의 결을 볼 때 씁니다. 세운은 한 해의 큰 흐름, 대운은 10년의 바탕입니다.`
+  ]));
+  return out;
+}
+
+/* ================= 자미두수: 자세히 ================= */
+function gong(z,n){return z.palaces.find(p=>p.name===n)||null;}
+function gongText(z,p){
+  if(!p)return '';
+  if(p.major.length){
+    return p.major.map(s=>{const mu=s.mutagen?mutName(s.mutagen):'';return (MAIN_LONG[s.name]||`${s.name}성`)+(mu?` (${mu}${J(mu,'이/가')} 붙어 있습니다)`:'')}).join(' ');
+  }
+  const opp=z.palaces.find(x=>x.branch===(p.branch+6)%12);
+  const om=opp?opp.major.map(x=>x.name):[];
+  return `주성이 없는 공궁(空宮)입니다. 공궁은 비어 있다는 뜻이 아니라, 이 궁의 성격을 마주 보는 ${opp?opp.name+'궁':'대궁'}의 별에서 빌려 읽는다는 뜻입니다. ${om.length?`마주 보는 궁에 ${om.join('·')}${J(om.join('·'),'이/가')} 있으니, `+om.map(n=>MAIN_LONG[n]||'').join(' '):'마주 보는 궁에도 주성이 없어 주변 별의 도움을 받아 움직입니다.'}`;
+}
+function palaceStars(p){
+  const mj=p.major.map(s=>s.name+(s.mutagen?`(${mutName(s.mutagen)})`:'')).join('·')||'공궁';
+  const mn=p.minor.slice(0,3).map(s=>s.name).join('·');
+  return `${mj}${mn?' / '+mn:''}`;
+}
+function ziweiDeep(z){
+  const out=[];
+  const ming=gong(z,'명궁');
+  out.push(sec('명반 읽는 법','12궁을 펼쳐 놓은 지도',[
+    '명반은 네모난 열두 칸에 열두 궁을 지지 순서대로 놓은 지도입니다. 바깥 테두리를 따라 시계 반대 방향으로 자·축·인·묘… 순서가 흐르고, 각 칸에 별이 배치됩니다. 이 별들이 어느 궁에 앉았는지로 그 영역의 성향을 읽습니다.',
+    '궁은 이렇게 읽습니다 — ' + Object.keys(GONG_MEAN).map(k=>`${k}: ${GONG_MEAN[k]}`).join(', ') + '.',
+    `이 명반은 ${z.lunar}생, ${z.chinese}, ${z.five}입니다. 명궁은 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'}에 있고, 명주는 ${z.soul}, 신주는 ${z.body}입니다.`
+  ]));
+  if(ming){
+    out.push(sec('명궁 — 나의 중심','타고난 성향과 인생의 축',[
+      `명궁은 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${gongText(z,ming)}`,
+      `명궁은 사주로 치면 일간, 점성술로 치면 태양과 상승궁을 함께 본 자리입니다. 여기에 어떤 별이 앉았느냐가 이 사람이 인생에서 반복해서 쓰는 힘을 정합니다.${ming.major.length?'':''} 위의 별 결이 이 사람의 기본값입니다.`
+    ]));
+  }
+  const bodyPal=z.palaces.find(p=>p.body);
+  out.push(sec('명주와 신주','겉의 성향과 나이 들며 붙는 성향',[
+    `명주는 ${z.soul}, 신주는 ${z.body}입니다. 명주는 타고나서 평생 이어지는 성향, 신주는 살아가며 몸에 붙는 후천적인 성향입니다.`,
+    (z.soul===z.body
+      ? `지금 명주와 신주가 ${z.soul}(으)로 같습니다. 겉과 속, 젊을 때와 나이 든 뒤의 성향이 크게 달라지지 않고 한 방향으로 깊어집니다. ${MAIN_LONG[z.soul]||''}`
+      : `${[MAIN_LONG[z.soul],MAIN_LONG[z.body]].filter(Boolean).join(' ')} 두 별의 결이 서로 다른 방향을 가리키면, 젊을 때의 모습과 중년 이후의 모습이 꽤 달라집니다.`)
+  ]));
+  const mainGongs=['재백','관록','부처','천이','복덕'];
+  const gl=[];
+  mainGongs.forEach(n=>{
+    const p=gong(z,n);if(!p)return;
+    const mut=p.major.reduce((a,s)=>a+(s.mutagen?` ${s.name}에 ${mutName(s.mutagen)}${J(mutName(s.mutagen),'이/가')} 붙어 ${SIHUA_SHORT[['록','권','과','기'].indexOf(mutKo(s.mutagen))]||''}`:''),'');
+    gl.push(`${n}궁(${GONG_MEAN[n]}) ${p.stem}${OR.ziwei.BR_NAME[p.branch]} — ${palaceStars(p)}. ${gongText(z,p)}${mut?' '+mut:''}`);
+  });
+  out.push(sec('주요 궁 — 일과 돈, 관계의 자리','재백 · 관록 · 부처 · 천이 · 복덕',gl));
+  if(z.dec){
+    const d=z.dec;
+    out.push(sec('대한 — 지금의 10년','10년마다 옮겨 가는 큰 흐름',[
+      `지금은 ${d.range[0]}~${d.range[1]}세 ${d.stem}${d.branch} 대한, ${d.palace}궁에 머물고 있습니다. 대한은 그 10년 동안 사건이 집중되는 궁을 말합니다. ${GONG_MEAN[d.palace]?`이 시기에는 ${GONG_MEAN[d.palace]}${J(GONG_MEAN[d.palace],'이/가')} 삶의 중심으로 떠오릅니다.`:''}`,
+      `사화는 ${d.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')} — 이 네 별이 이 10년의 사건을 만듭니다. ${d.mutagen.map((s,i)=>`${s}에 ${SIHUA_MEAN[i]}`).join(' ')}`
+    ]));
+  }
+  if(z.yr){
+    out.push(sec('유년 — 올해','한 해의 자리',[
+      `올해는 ${z.yr.stem}${z.yr.branch}년으로 ${z.yr.palace}궁에 닿습니다. ${GONG_MEAN[z.yr.palace]?`올해는 ${GONG_MEAN[z.yr.palace]}${J(GONG_MEAN[z.yr.palace],'이/가')} 눈에 띄는 해입니다.`:''} 유년 사화는 ${z.yr.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다.`,
+      `대한이 10년의 큰 틀이라면 유년은 그 안의 한 해입니다. 올해의 사화가 어느 별에 붙었는지 보면, 그 해에 무엇이 풀리고 무엇이 막히는지가 드러납니다.`
+    ]));
+  }
+  return out;
+}
+
+/* ================= 종합 리포트 ================= */
+const EL2DAY={불:'화',흙:'토',공기:'금',물:'수'};
+function summary(a,s,z,tr,p){
+  const sun=a.planets[0],moon=a.planets[1],asc=a.ascSign;
+  const me=OD.STEMS[s.dp.stem],mb=OD.BRANCHES[s.dp.branch];
+  const ming=z?gong(z,'명궁'):null;
+  const mingStars=ming?ming.major.map(m=>m.name):[];
+  const mingKey=mingStars.length?mingStars.join('·'):(ming?'공궁':'—');
+  const same=EL2DAY[sun.sign.el]===me.el;
+  const chips=[`태양 ${sun.sign.n}`,`달 ${moon.sign.n}`,`상승 ${asc.sign.n}`,`${me.n}${mb.n} 일주`,`명궁 ${mingKey}`];
+  const line=`${sun.sign.key} — 겉으로는 ${sun.sign.n}의 태양, 속으로는 ${moon.sign.n}의 달, 힘을 내는 자리는 ${me.n}(${me.el}) 일간입니다.`;
+  const head=[
+    `${SUN_LONG[sun.signIdx].split('. ')[0]}. 사주 일간은 ${me.n}(${me.el}) — ${STEM_SHORT[me.n]}. 사주는 ${s.strength.label}${J(s.strength.label,'이/가')}고, 자미두수 명궁은 ${ming?mingKey:'계산 전'}입니다.`,
+    same
+      ?`점성술의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 사주의 ${me.el}${J(me.el,'이/가')} 같은 계열이라, 겉으로 보이는 방식과 실제로 힘을 내는 자리가 어긋나지 않습니다. 처음 만난 사람이 느끼는 인상과 오래 곁에 있는 사람이 아는 모습이 크게 다르지 않은 편입니다.`
+      :`점성술의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 사주의 ${me.el}${J(me.el,'이/가')} 서로 다른 결이라, 겉으로 보이는 방식과 실제로 힘을 내는 자리가 다릅니다. 처음 만난 사람이 느끼는 인상과, 편해진 뒤에 드러나는 모습이 꽤 다를 수 있습니다. 두 언어를 함께 읽어야 자기 이해가 정확해집니다.`,
+    `아래에 성격과 기질, 일과 재물, 관계, 지금의 시기를 네 체계로 엮어 두었습니다. 각 항목은 점성술·사주·자미두수 중 어디서 나온 말인지 밝혀 두었으니, 믿음이 가는 체계부터 읽어도 좋습니다.`
+  ];
+  /* 성격과 기질 */
+  const who=[
+    sec('겉으로 보이는 나','점성술 · 태양과 상승궁',[
+      `${SUN_LONG[sun.signIdx]}`,
+      `상승궁은 ${asc.sign.n} — ${ASC_LONG[asc.i]}`,
+      `태양이 ${sun.house}하우스에 있어 ${OD.HOUSES[sun.house-1].d}${J(OD.HOUSES[sun.house-1].d,'이/가')} 삶의 중심에 놓입니다. 사람들은 이 사람을 ${sun.sign.key}로 기억하고, 실제로 그 역할에서 가장 힘을 냅니다.`
+    ]),
+    sec('속으로 느끼는 나','점성술 · 달',[
+      `${MOON_LONG[moon.signIdx]}`,
+      `달이 ${moon.house}하우스에 있어 ${OD.HOUSES[moon.house-1].d}${J(OD.HOUSES[moon.house-1].d,'이/가')} 마음의 안식처입니다.`
+    ]),
+    sec('힘을 내는 자리','사주 · 일간과 오행',[
+      `${STEM_LONG[me.n]}`,
+      `오행을 보면 ${manyOf(s,'elW')}${J(manyOf(s,'elW'),'이/가')} 가장 많고 ${fewOf(s,'elW')}${J(fewOf(s,'elW'),'이/가')} 가장 적습니다. 자연스럽게 나오는 힘과 의식해서 채워야 하는 힘이 나뉘어 있습니다.`
+    ]),
+    sec('사람들 앞의 나','자미두수 · 명궁',[
+      ming?`명궁이 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${gongText(z,ming)}`:'명궁을 계산하지 못했습니다.',
+      z?`명주 ${z.soul}, 신주 ${z.body}. 명주는 평생 이어지는 성향, 신주는 나이 들며 붙는 성향입니다.`:'']
+    )
+  ];
+  /* 일·재능·재물 */
+  const h10=a.planets.filter(x=>x.house===10);
+  const h6=a.planets.filter(x=>x.house===6);
+  const mc=a.mcSign;
+  const gc=godCounts(s);
+  const sik=groupCount(gc,['식신','상관']),jae=groupCount(gc,['정재','편재']),gwan=groupCount(gc,['정관','편관']);
+  const nowAge=new Date().getFullYear()-s.instant.y+1;
+  const cur=s.daeun.find(d=>nowAge>=d.age&&nowAge<d.age+10);
+  const gwanrok=z?gong(z,'관록'):null,jaebaek=z?gong(z,'재백'):null;
+  const h10what=h10.map(x=>PLANET_MEET[x.id]).join('·');
+  const work=[
+    sec('일하는 방식','점성술 · 10하우스와 MC',[
+      `10하우스는 사회에서의 자리와 역할입니다. ${h10.length?`여기에 ${h10.map(x=>x.name).join('·')}${J(h10.map(x=>x.name).join('·'),'이/가')} 있어, ${h10what}${J(h10what,'이/가')} 일의 방식으로 드러납니다.`:'여기에 행성이 없어, 일의 자리는 사람과의 관계나 배움의 자리에서 만들어진다.'} MC는 ${mc.sign.n} — 사회에서 ${mc.sign.key}로 보입니다.`,
+      h6.length?`6하우스(매일의 루틴)에 ${h6.map(x=>x.name).join('·')}${J(h6.map(x=>x.name).join('·'),'이/가')} 있습니다. 매일의 일을 처리하는 방식은 ${h6.map(x=>PLANET_MEET[x.id]).join('·')}의 결을 닮습니다.`:'6하우스(매일의 루틴)에 행성이 없습니다. 매일의 일은 정해진 루틴보다 그때그때 만드는 쪽에 가깝습니다.'
+    ]),
+    sec('재능의 결','사주 · 식상',[
+      sik?`식상(식신·상관)이 ${sik}개 있습니다. 식상은 재능을 밖으로 꺼내 쓰는 자리라, 표현·기획·가르침·만들기에서 성과가 납니다. ${sik>=3?'특히 많아, 잘하는 것을 드러내 보이는 일에서 존재감이 커집니다.':'지금은 재능을 드러내는 문이 좁으니, 일부러라도 밖으로 꺼내는 자리를 만들어야 합니다.'}`
+        :'식상이 없습니다. 재능을 밖으로 꺼내는 문이 좁아, 혼자 잘해도 알아봐 주는 사람이 없으면 묻힐 수 있습니다. 결과를 문서와 말로 남기는 습관이 필요합니다.'
+    ]),
+    sec('재물의 흐름','사주 재성 · 자미두수 재백궁',[
+      jae?`재성(정재·편재)이 ${jae}개입니다. ${jae>=3?'재물의 문이 넓게 열려 있어 벌이는 힘이 좋습니다. 다만 관리가 약하면 들어온 만큼 나갑니다.':`재물은 ${gc['정재']?'정재(관리·축적)':''}${gc['정재']&&gc['편재']?'와 ':''}${gc['편재']?'편재(활동·기회)':''} 쪽으로 들어옵니다.`}`
+        :'재성이 없습니다. 돈이 저절로 모이지는 않는 사주이니, 목표 금액을 정해 두고 그 숫자를 기준으로 움직이면 훨씬 안정됩니다.',
+      jaebaek?`자미두수 재백궁은 ${jaebaek.stem}${OR.ziwei.BR_NAME[jaebaek.branch]} ${palaceStars(jaebaek)} — 돈을 벌고 쓰는 방식을 보는 자리입니다. ${jaebaek.major.length?'위 주성의 결대로 돈이 움직입니다.':'공궁이라 마주 보는 궁의 별에서 재물의 결을 빌려 읽습니다.'}`:''
+    ]),
+    sec('지금의 일 운','대운 · 관록궁',[
+      cur?`${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운으로, ${OR.saju.tenGod(s.dp.stem,cur.stem)}의 자리가 10년간 열려 있습니다. ${GOD_LINE[OR.saju.tenGod(s.dp.stem,cur.stem)]}`:'대운을 계산하지 못했습니다.',
+      gwanrok?`관록궁은 ${gwanrok.stem}${OR.ziwei.BR_NAME[gwanrok.branch]} ${palaceStars(gwanrok)} — 일과 사회적 자리를 보는 궁입니다. ${gwanrok.major.length?gwanrok.major.map(x=>MAIN_LONG[x.name]).join(' '):'공궁으로, 자리를 스스로 만드는 쪽에 가깝습니다.'}`:'',
+      gwan?`관성(정관·편관)이 ${gwan}개라 책임과 자리에 대한 감각이 있습니다. ${gwan>=3?'안정된 조직보다 책임이 큰 자리에서 더 강합니다.':'맡은 일을 끝까지 하는 쪽에 어울립니다.'}`:'관성이 없어 조직의 서열보다 자기 방식으로 일할 때 편합니다.'
+    ])
+  ];
+  /* 관계와 마음 */
+  const h7=a.planets.filter(x=>x.house===7);
+  const venus=a.planets[3];
+  const buch=z?gong(z,'부처'):null,cheoni=z?gong(z,'천이'):null;
+  const h7what=h7.map(x=>PLANET_MEET[x.id]).join('·');
+  const love=[
+    sec('가까운 관계의 방식','점성술 · 7하우스와 금성',[
+      `7하우스는 맺는 관계의 방식입니다. ${h7.length?`여기에 ${h7.map(x=>x.name).join('·')}${J(h7.map(x=>x.name).join('·'),'이/가')} 있어, 관계에서 ${h7what}${J(h7what,'이/가')} 늘 함께 따라붙습니다.`:'여기에 행성이 없어, 상대에 맞춰 관계의 방식을 만들어 갑니다.'} 금성은 ${venus.sign.n} ${venus.house}하우스 — ${(OD.PS[venus.signIdx]||[])[3]||''}`,
+      `달이 ${moon.house}하우스에 있어 ${OD.HOUSES[moon.house-1].d}에서 마음이 놓입니다. 이 자리가 채워지지 않으면 관계가 편해 보여도 마음이 비어 있습니다.`
+    ]),
+    sec('배우자와 인연','자미두수 · 부처궁과 천이궁',[
+      buch?`부처궁은 ${buch.stem}${OR.ziwei.BR_NAME[buch.branch]} ${palaceStars(buch)} — 배우자와 가장 가까운 인연을 보는 자리입니다. ${gongText(z,buch)}`:'',
+      cheoni?`천이궁은 ${cheoni.stem}${OR.ziwei.BR_NAME[cheoni.branch]} ${palaceStars(cheoni)} — 집 밖에서의 활동과 이동, 새로운 사람을 만나는 자리입니다. ${cheoni.major.length?cheoni.major.map(x=>MAIN_LONG[x.name]).join(' '):'공궁이라 움직임 자체가 관계를 여는 문이 됩니다.'}`:''
+    ]),
+    sec('타인과의 거리','네 체계를 겹쳐서',[
+      `달의 ${moon.sign.el} 기운과 상승궁 ${asc.sign.n}의 거리감이 사람마다 다르게 읽힙니다. ${moon.sign.el==='물'?'감정이 먼저 스며들어 상대가 편하게 느끼기 쉽고, 대신 경계가 흐려집니다.':moon.sign.el==='공기'?'말과 생각으로 가까워지고, 감정은 천천히 드러납니다.':moon.sign.el==='불'?'먼저 다가가 분위기를 열고, 상처는 빨리 넘깁니다.':'말보다 행동으로 신뢰를 쌓고, 쉽게 마음을 열지 않습니다.'}`,
+      `사주로는 ${sik?'식상이 있어 표현으로 관계를 열고, ':''}${jae?'재성이 있어 실질적인 도움으로 신뢰를 얻습니다.':'재성이 적어 물질보다 마음으로 관계를 맺습니다.'} ${SD_REL[s.strength.label]}`
+    ])
+  ];
+  /* 지금 시기 */
+  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
+  const seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
+  const tl=tr?tr.list.slice(0,3):[];
+  const now=[
+    sec('오늘의 하늘','트랜짓',[
+      ...(tr?[`오늘 달은 ${tr.moon.sign.n} ${tr.moon.house}하우스 — 기분은 ${tr.moon.sign.gift} 쪽으로 기울기 쉽습니다.`]:[]),
+      ...(tl.length?tl.map(t=>`지금 ${t.t.name}${J(t.t.name,'이/가')} 출생 ${t.n.name}에 ${t.type.n} (${fmtDeg(t.orb)}) — ${TRANSIT_FEEL[t.t.id]||''} 시기입니다. ${ASPECT_SHORT[t.type.id]}`)
+        :['지금은 2.5° 안에 들어오는 주요 트랜짓이 없습니다. 하늘이 조용해, 해 오던 일을 정리하기에 좋은 때입니다.'])
+    ]),
+    sec('올해','세운 · 유년',[
+      `${s.seunYear}년은 ${se.n}${sb.n}년, 일간 기준으로 ${seg}의 자리가 열립니다. ${GOD_LINE[seg]}`,
+      ...(z&&z.yr?[`자미두수로는 올해 ${z.yr.stem}${z.yr.branch}년이 ${z.yr.palace}궁에 닿습니다. ${GONG_MEAN[z.yr.palace]?`${GONG_MEAN[z.yr.palace]}${J(GONG_MEAN[z.yr.palace],'이/가')} 눈에 띄는 해입니다.`:''}`]:[])
+    ]),
+    sec('10년의 바탕','대운 · 대한',[
+      ...(cur?[`${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운 — ${OR.saju.tenGod(s.dp.stem,cur.stem)}의 10년입니다. ${GOD_LINE[OR.saju.tenGod(s.dp.stem,cur.stem)]}`]:[]),
+      ...(z&&z.dec?[`대한은 ${z.dec.range[0]}~${z.dec.range[1]}세 ${z.dec.palace}궁, 사화는 ${z.dec.mutagen.join('·')}입니다. 이 네 별이 이 10년의 사건을 만듭니다.`]:[])
+    ]),
+    sec('스스로에게','한 가지만',[
+      `${me.n}(${me.el}) 일간에 ${s.strength.label} — ${s.strength.label==='신강'?'혼자 다 하지 말고 나눠 맡기는 것, 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':s.strength.label==='신약'?'잘 맞는 사람과 루틴을 곁에 두는 것, 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':'생활의 리듬을 지키는 것, 그것이 이 사주의 운을 지키는 가장 확실한 방법입니다.'}`
+    ])
+  ];
+  return {chips,line,head,who,work:work.filter(x=>x.p.length||x.l.length),love,now};
+}
+
+const SD_REL={신강:'한 번 마음을 열면 오래 가지만, 먼저 손을 내미는 쪽이 되기까지 시간이 걸립니다.',신약:'상대의 태도에 마음이 크게 움직이므로, 편안한 사람 곁에서 관계가 깊어집니다.',중화:'상대에 맞춰 거리를 조절하는 감각이 좋아, 어떤 사람과도 무난하게 지냅니다.'};
+function manyOf(s,key){const o=OD.EL_ORDER.slice().sort((a,b)=>s[key][b]-s[key][a]);return o[0];}
+function fewOf(s,key){const o=OD.EL_ORDER.slice().sort((a,b)=>s[key][b]-s[key][a]);return o[o.length-1];}
+
+OR.report.astroDeep=astroDeep;
+OR.report.sajuDeep=sajuDeep;
+OR.report.ziweiDeep=ziweiDeep;
+OR.report.summary=summary;
+})();
 /* ===== 마음쉼터 종합관 · 화면 ===== */
 (function(){
 'use strict';
@@ -621,7 +1100,7 @@ const OR=window.OR,OD=window.OD;
 const $=s=>document.querySelector(s);
 const esc=OR.util.esc;
 const fmtDeg=OR.report.fmtDeg;
-const state={tab:'tarot',p:null,inst:null,astro:null,saju:null,ziwei:null,tr:null,
+const state={tab:'all',p:null,inst:null,astro:null,saju:null,ziwei:null,tr:null,
   tarot:{sp:1,picks:[],deck:[]},busy:false,tabInit:{}};
 
 /* ---------- 프로필 ---------- */
@@ -639,9 +1118,10 @@ function compute(){
 }
 
 /* ---------- 탭 ---------- */
-const TABS=['tarot','astro','saju','ziwei','all','set'];
+/* 탭 순서: 종합이 맨 앞이고, 상담실을 처음 열면 종합 리포트가 먼저 보인다 */
+const TABS=['all','tarot','astro','saju','ziwei','set'];
 function setTab(t,scroll){
-  if(TABS.indexOf(t)<0)t='tarot';
+  if(TABS.indexOf(t)<0)t='all';
   state.tab=t;
   document.querySelectorAll('#orTabs .ltab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   TABS.forEach(k=>{const el=$('#p'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle('on',k===t);});
@@ -667,6 +1147,13 @@ function rows(list){
 function bars(obj,colors){
   const max=Math.max.apply(null,Object.keys(obj).map(k=>obj[k]).concat([1]));
   return Object.keys(obj).map(k=>`<div class="barrow"><span>${esc(k)}</span><span class="bar"><i style="width:${Math.round(obj[k]/max*100)}%;background:${colors[k]||'var(--gold)'}"></i></span><span style="text-align:right;color:var(--muted)">${obj[k]}</span></div>`).join('');
+}
+/* 자세히 풀어 쓴 해설: {h,s,p[],l[]} 목록을 제목·문단·목록으로 그린다 */
+function deep(list){
+  if(!list||!list.length)return '';
+  return list.map(g=>`<h4>${esc(g.h)}${g.s?` <small>${esc(g.s)}</small>`:''}</h4>`
+    +(g.p||[]).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')
+    +((g.l||[]).length?`<ul>${g.l.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')).join('');
 }
 
 /* ---------- 점성술 ---------- */
@@ -761,6 +1248,7 @@ function renderAstro(){
     :'<p class="lnote">지금은 2.5° 안에 들어오는 주요 트랜짓이 없습니다. 조용한 시기입니다.</p>';
   if(tr)$('#orTransits').insertAdjacentHTML('beforeend',`<p class="lnote">오늘 달은 ${tr.moon.sign.n} ${tr.moon.house}하우스 · 오늘의 태양은 ${tr.sun.sign.n}</p>`);
   $('#orAstroText').innerHTML=rows(OR.report.astro(c,tr));
+  $('#orAstroDeep').innerHTML=deep(OR.report.astroDeep(c,tr));
 }
 
 /* ---------- 사주 ---------- */
@@ -790,6 +1278,7 @@ function renderSaju(){
   const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
   $('#orSeun').innerHTML=`<p style="margin:0 0 4px">올해 ${s.seunYear}년 <b>${se.n}${sb.n}</b>년 · ${OR.saju.tenGod(s.dp.stem,s.seun.stem)}</p><p style="margin:0">오늘 일진 <b>${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}</b>일</p>`;
   $('#orSajuText').innerHTML=rows(OR.report.saju(s));
+  $('#orSajuDeep').innerHTML=deep(OR.report.sajuDeep(s));
 }
 function fmtH(h){const t=Math.floor(h),m=Math.round((h-t)*60);return String(t).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 
@@ -813,6 +1302,7 @@ function renderZiwei(){
   cells.push(`<div class="zwcenter"><b>${esc(state.p.name||'')}</b><div>${z.chinese}</div><div>${z.five} · 명주 ${z.soul} · 신주 ${z.body}</div><div style="color:var(--muted)">${z.dateStr||''} 양력</div></div>`);
   $('#orZw').innerHTML=cells.join('');
   $('#orZwText').innerHTML=rows(OR.report.ziwei(z));
+  $('#orZwDeep').innerHTML=deep(OR.report.ziweiDeep(z));
 }
 
 /* ---------- 종합 ---------- */
@@ -832,6 +1322,14 @@ function renderSummary(){
       tr&&tr.list.length?`트랜짓 ${tr.list.length}개 · ${tr.list[0].t.name} ${tr.list[0].type.n} ${tr.list[0].n.name}`:'조용한 하늘','astro']
   ];
   $('#orSumGrid').innerHTML=cards.map(([t,a1,a2,tab])=>`<button class="sumcard" type="button" data-go="${tab}"><h4>${t}<span style="color:var(--muted);font-size:10px">→</span></h4><p><b style="color:#f0dfae;font-weight:400">${esc(a1)}</b><br>${esc(a2)}</p></button>`).join('');
+  /* 4체계를 하나로 엮은 종합 리포트 */
+  const R=OR.report.summary(a,s,z,tr,p);
+  $('#orSumHead').innerHTML=`<div class="rhead">${R.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`
+    +`<p class="rline">${esc(R.line)}</p>`+R.head.map(x=>`<p>${esc(x)}</p>`).join('');
+  $('#orRepWho').innerHTML=deep(R.who);
+  $('#orRepWork').innerHTML=deep(R.work);
+  $('#orRepLove').innerHTML=deep(R.love);
+  $('#orRepNow').innerHTML=deep(R.now);
   $('#orCross').innerHTML=rows([{h:'교차',p:OR.report.cross(a,s,z,tr)}]);
   $('#orBody').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.go)));
 }
@@ -947,6 +1445,23 @@ function fillSettings(){
   $('#orModel').value=OR.LS.get(OR.KEYS.model,'gemini-2.5-flash');
   const house=OR.LS.get(OR.KEYS.house,'placidus');
   $('#orHouse').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.h===house));
+  dateNote();
+}
+/* 입력한 생년월일·시간을 글자로 한 번 더 보여준다 (iOS 날짜·시간 입력이 작게 보일 때 대조용) */
+function dateNote(){
+  const el=$('#orDateNote');if(!el)return;
+  const dv=$('#orDate').value;
+  if(!dv){el.textContent='';return;}
+  const [y,m,d]=dv.split('-').map(Number);
+  if(!y||!m||!d){el.textContent='';return;}
+  const dow=['일','월','화','수','목','금','토'][new Date(Date.UTC(y,m-1,d)).getUTCDay()];
+  let t='';
+  if($('#orNoTime').classList.contains('gold'))t='출생 시간 모름 — 정오를 기준으로 계산합니다';
+  else{
+    const tv=$('#orTime').value;
+    if(tv){const [hh,mm]=tv.split(':').map(Number);t=`${hh<12?'오전':'오후'} ${hh%12===0?12:hh%12}:${String(mm).padStart(2,'0')}`;}
+  }
+  el.textContent=`${y}년 ${m}월 ${d}일 (${dow})`+(t?' · '+t:'');
 }
 function readForm(){
   const p=JSON.parse(JSON.stringify(state.p));
@@ -1030,9 +1545,13 @@ function bind(){
     else chatAsk(b.dataset.ask);
   }));
   $('#orDate').addEventListener('change',()=>{});
+  $('#orDate').addEventListener('input',dateNote);
+  $('#orTime').addEventListener('input',dateNote);
+  $('#orTime').addEventListener('change',dateNote);
   $('#orNoTime').addEventListener('click',()=>{
     const on=$('#orNoTime').classList.contains('gold');
     $('#orNoTime').classList.toggle('gold',!on);$('#orTime').disabled=!on;
+    dateNote();
   });
   $('#orGender').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#orGender').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
   $('#orHouse').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1054,7 +1573,10 @@ function bind(){
   $('#orKeySave').addEventListener('click',async()=>{
     const v=($('#orKey').value||'').trim();const err=$('#orKeyErr');err.textContent='';
     if(!v){err.textContent='키를 입력해 주세요.';return;}
-    if(!/^AIza[0-9A-Za-z_\-]{20,}$/.test(v)){err.textContent='Gemini API 키 형식이 아닙니다. (AIza로 시작하는 키)';return;}
+    /* Google이 2025년부터 주는 새 형식(AQ.Ab8RN6…)과 예전 형식(AIza…)을 모두 받는다.
+       막는 것은 두 가지뿐: 가운데에 공백이 섞인 키(복사가 잘못된 경우)와 너무 짧은 키. */
+    if(/\s/.test(v)||/[\u200B-\u200D\uFEFF]/.test(v)){err.textContent='키 가운데에 공백이나 보이지 않는 문자가 섞여 있습니다. 다시 복사해 주세요.';return;}
+    if(v.length<8){err.textContent='키가 너무 짧습니다. AIza… 또는 AQ.…로 시작하는 키를 붙여 넣어 주세요.';return;}
     const btn=$('#orKeySave');btn.disabled=true;err.textContent='키를 확인하는 중…';
     let note='';
     try{await OR.chat.verifyKey(v);note='';}
@@ -1067,9 +1589,7 @@ function bind(){
     $('#orKeyErr').textContent='키를 저장했습니다.'+note;
   });
   $('#orKeyDel').addEventListener('click',()=>{OR.LS.del(OR.KEYS.key);$('#orKey').value='';$('#orKeyForm').hidden=true;$('#orKeyErr').textContent='';fillSettings();});
-  /* 탭 기억 */
-  const last=OR.LS.get(OR.KEYS.lastTab,'tarot');
-  if(last&&last!=='set')setTab(last,false);
+  /* 탭 기억: 페이지를 새로 열면 위 boot()에서 종합으로 맞춘다. 여기서는 마지막 탭을 되살리지 않는다. */
 }
 
 function renderAll(){renderAstro();renderSaju();renderZiwei();renderSummary();renderTarot();}
@@ -1086,6 +1606,8 @@ function boot(){
   bind();
   compute();
   renderTarot();
+  /* 상담실을 처음 열면 종합 리포트가 먼저 보이도록 항상 종합으로 맞춘다 */
+  setTab('all',false);
   if(window.innerWidth<820||window.innerHeight<600){const c=$('#orChat');c.classList.add('collapsed');$('#orChatToggle').textContent='펼치기';}
 }
 window.Oracle={open(){boot();if(!state.p)compute();if(window.msOpenSheet)window.msOpenSheet('shLuna');setTimeout(()=>{if(OR.chat)OR.chat.greet();if(state.p&&state.p.unknown&&OR.chat)OR.chat.hint();},260);},refresh(){boot();compute();},state};
@@ -1176,11 +1698,12 @@ async function gemini(sys,msgs,onText,signal){
   const key=OR.LS.get(OR.KEYS.key,'');
   if(!key)throw {code:'nokey'};
   const model=OR.LS.get(OR.KEYS.model,'gemini-2.5-flash');
-  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(key);
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse';
   const body={systemInstruction:{parts:[{text:sys}]},
     contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),
     generationConfig:{temperature:.9,maxOutputTokens:1600}};
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+  /* 키는 쿼리가 아니라 헤더로 보낸다. 예전 형식(AIza…)과 새 형식(AQ.…) 모두 이 방식으로 동작한다. */
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal});
   if(!r.ok){
     let msg='http '+r.status;
     try{const j=await r.json();msg=(j.error&&j.error.message)||msg;}catch(e){}
@@ -1275,7 +1798,12 @@ function greet(){
   const p=st.p;
   const a=st.astro;
   const who=(p.name&&p.name!=='나'&&p.name!=='이름 없음')?', '+p.name+'님':'';
-  const line=`어서 오세요${who}. ${p.y}년 ${p.m}월 ${p.d}일 ${p.unknown?'정오 기준으로':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')+'에'} 문을 두드리셨네요. ${a?`타고난 태양은 ${a.planets[0].sign.n}, 달은 ${a.planets[1].sign.n}이고 상승궁은 ${a.ascSign.sign.n}입니다. `:''}사주와 명반, 하늘의 흐름까지 여기 모아 두었어요. 오늘은 무엇이 가장 마음에 걸리나요? 타로를 먼저 뽑아도 좋고, 그냥 이야기부터 시작해도 좋습니다.`;
+  const when=p.unknown?'정오를 기준으로':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')+'에';
+  const city=p.manual?'':' '+p.city.n+'에서';
+  const line=`어서 오세요${who}. ${p.y}년 ${p.m}월 ${p.d}일 ${when}${city} 문을 두드리신 그 순간의 하늘을 그대로 옮겨 왔습니다. `
+    +(a?`타고난 태양은 ${a.planets[0].sign.n}, 달은 ${a.planets[1].sign.n}, 상승궁은 ${a.ascSign.sign.n}입니다. `:'')
+    +`여기에 사주의 네 기둥과 자미두수 명반까지 — 점성술·사주·자미두수 세 장의 지도와 타로 카드, 네 가지 문을 한자리에 열어 두었습니다. `
+    +`아래 종합 리포트에 성격과 기질, 일과 재물, 관계, 지금의 흐름을 하나로 엮어 두었으니 천천히 읽어 보세요. 궁금한 주제는 무엇이든 바로 물어보셔도 됩니다.`;
   say('monk',line,false);
 }
 function hint(){
@@ -1311,8 +1839,8 @@ function bind(){
 }
 OR.chat={ask,context,greet,hint,notice,profileUpdated,bind,
   async verifyKey(key){
-    const url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key='+encodeURIComponent(key);
-    const r=await fetch(url);
+    const url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=1';
+    const r=await fetch(url,{headers:{'x-goog-api-key':key}});
     if(!r.ok){let m='http '+r.status;try{const j=await r.json();m=(j.error&&j.error.message)||m;}catch(e){}throw new Error(m);}
     return true;
   }};
