@@ -855,7 +855,7 @@ function renderTarot(){
   if(done){
     $('#orHint').textContent='카드를 모두 놓았어요. 루나의 해석이 곧 도착합니다.';
   }else{
-    $('#orHint').textContent=T.picks.length?`${sp.s[T.picks.length]} 자리에 놓을 카드를 골라요. (${T.picks.length}/${sp.s.length})`:'카드를 누르면 자리에 놓입니다. 정방향·역방향은 저절로 정해져요.';
+    $('#orHint').textContent=T.picks.length?`${sp.s[T.picks.length]} 자리에 놓을 카드를 골라요. (${T.picks.length}/${sp.s.length})`:'카드를 누르면 자리에 놓입니다. 더미는 옆으로 넘길 수 있고, 정방향·역방향은 저절로 정해져요.';
   }
   renderReading();
 }
@@ -1238,7 +1238,8 @@ function greet(){
   if(!st||!st.p)return;
   const p=st.p;
   const a=st.astro;
-  const line=`어서 오세요, ${p.name||''}님. ${p.y}년 ${p.m}월 ${p.d}일 ${p.unknown?'정오 기준으로':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')+'에'} 문을 두드리셨네요. ${a?`타고난 태양은 ${a.planets[0].sign.n}, 달은 ${a.planets[1].sign.n}이고 상승궁은 ${a.ascSign.sign.n}입니다. `:''}사주와 명반, 하늘의 흐름까지 여기 모아 두었어요. 오늘은 무엇이 가장 마음에 걸리나요? 타로를 먼저 뽑아도 좋고, 그냥 이야기부터 시작해도 좋습니다.`;
+  const who=(p.name&&p.name!=='나'&&p.name!=='이름 없음')?', '+p.name+'님':'';
+  const line=`어서 오세요${who}. ${p.y}년 ${p.m}월 ${p.d}일 ${p.unknown?'정오 기준으로':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')+'에'} 문을 두드리셨네요. ${a?`타고난 태양은 ${a.planets[0].sign.n}, 달은 ${a.planets[1].sign.n}이고 상승궁은 ${a.ascSign.sign.n}입니다. `:''}사주와 명반, 하늘의 흐름까지 여기 모아 두었어요. 오늘은 무엇이 가장 마음에 걸리나요? 타로를 먼저 뽑아도 좋고, 그냥 이야기부터 시작해도 좋습니다.`;
   say('monk',line,false);
 }
 function hint(){
