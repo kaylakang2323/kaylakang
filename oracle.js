@@ -1550,7 +1550,9 @@ function bind(){
   $('#orTime').addEventListener('change',dateNote);
   $('#orNoTime').addEventListener('click',()=>{
     const on=$('#orNoTime').classList.contains('gold');
-    $('#orNoTime').classList.toggle('gold',!on);$('#orTime').disabled=!on;
+    const next=!on;
+    $('#orNoTime').classList.toggle('gold',next);$('#orTime').disabled=!next;
+    $('#orNoTime').textContent=next?'시간 모름 ✓':'시간 모름';
     dateNote();
   });
   $('#orGender').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#orGender').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
