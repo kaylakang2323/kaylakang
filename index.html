@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612081452"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612090803"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
 <title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="oracle.css?v=202612081452">
+<link rel="stylesheet" href="oracle.css?v=202612090803">
 <style>
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
@@ -317,12 +317,13 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
           <div class="lcard">
             <h3>한 줄 총평 <small id="orAllSub"></small></h3>
             <div class="repsum" id="orSumHead"></div>
-            <div class="sumgrid" id="orSumGrid"></div>
           </div>
-          <div class="lcard"><h3>성격과 기질 <small>점성술 · 사주 · 자미두수</small></h3><div class="rep" id="orRepWho"></div></div>
+          <div class="lcard"><h3>교차 검증 <small>점성술 · 사주 · 자미두수 · 타로가 맞물리는 지점</small></h3><div class="rep" id="orCross"></div></div>
+          <div class="lcard"><h3>오늘 하루 <small>오늘의 달 · 일진 · 유년</small></h3><div class="rep" id="orToday"></div></div>
+          <div class="lcard"><h3>성격과 기질 <small>겉 · 속 · 힘의 자리</small></h3><div class="rep" id="orRepWho"></div></div>
           <div class="lcard"><h3>일 · 재능 · 재물 <small>10하우스 · 식상·재성 · 관록·재백궁</small></h3><div class="rep" id="orRepWork"></div></div>
           <div class="lcard"><h3>관계와 마음 <small>7하우스 · 부처·천이궁</small></h3><div class="rep" id="orRepLove"></div></div>
-          <div class="lcard"><h3>지금 시기 <small>오늘 트랜짓 · 세운 · 대한</small></h3><div class="rep" id="orRepNow"></div></div>
+          <div class="lcard"><h3>지금 시기 <small>대운 · 대한 · 세운</small></h3><div class="rep" id="orRepNow"></div></div>
           <div class="lcard">
             <h3>더 깊이 보기</h3>
             <div class="chips">
@@ -337,15 +338,15 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
               <button class="lbtn" data-ask="올해 남은 흐름과 내년 준비를 봐 줘." type="button">올해·내년</button>
               <button class="lbtn" data-ask="요즘 내가 반복하는 패턴과 그 뿌리를 짚어 줘." type="button">반복 패턴</button>
             </div>
-            <div class="lnote">마음에 걸리는 일이 있으면 타로 카드 한 장을 뽑아 그날의 결을 짚어 보세요. 네 체계 중 궁금한 지도는 위 버튼으로 바로 넘어갈 수 있어요.</div>
+            <div class="lnote">체계별 원리와 세부 지표는 위 버튼으로 넘어가면 더 자세히 볼 수 있어요. 마음에 걸리는 일이 있으면 타로 카드 한 장을 뽑아 그날의 결을 짚어 보세요.</div>
           </div>
-          <div class="lcard"><h3>교차 검증 <small>네 체계가 같은 곳을 가리키는 지점</small></h3><div class="lbig" id="orCross"></div></div>
         </div>
 
         <div class="lpanel" id="pSet" role="tabpanel" aria-label="설정">
           <div class="lcard">
-            <h3>출생 프로필 <small>기기에만 저장됩니다</small></h3>
+            <h3>출생 프로필 <small>최대 3명 · 기기에만 저장됩니다</small></h3>
             <div class="plist" id="orProfList"></div>
+            <div class="hintline" id="orProfHint">카드를 누르면 그 사람의 차트로 바뀝니다. 수정한 뒤 '이 프로필 저장'을 누르면 그 카드에 저장돼요.</div>
             <div class="setrow"><label for="orName">이름</label><div class="inp ce" id="orName" contenteditable="true" role="textbox" data-placeholder="예: 나, 은서" spellcheck="false" autocorrect="off" autocapitalize="off"></div></div>
             <div class="setrow"><label for="orDate">생년월일 (양력)</label><div class="dwrap"><input type="date" id="orDate"></div></div>
             <div class="setrow"><label for="orTime">출생 시간</label>
@@ -379,8 +380,8 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
               <div class="chips"><button class="lbtn gold" id="orKeySave" type="button">저장</button><button class="lbtn" id="orKeyDel" type="button">삭제</button><button class="lbtn" id="orKeyCancel" type="button">취소</button></div>
             </div>
             <div class="setrow" style="margin-top:10px"><label for="orModel">모델</label>
-              <select id="orModel"><option value="gemini-2.5-flash">gemini-2.5-flash (권장)</option><option value="gemini-2.5-pro">gemini-2.5-pro (깊은 해석)</option><option value="gemini-2.0-flash">gemini-2.0-flash (빠름)</option></select></div>
-            <div class="hintline">키는 이 기기의 localStorage에만 저장되고 서버로 보내지 않습니다. Google AI Studio에서 무료로 발급받을 수 있어요. 키를 넣으면 답이 훨씬 정교해집니다.</div>
+              <select id="orModel"><option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (기본 · 빠름)</option><option value="gemini-3.8-flash">gemini-3.8-flash (더 깊은 해석)</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (가볍게)</option></select></div>
+            <div class="hintline">지금 쓸 수 있는 Gemini 모델입니다. 고른 모델이 닫혔으면 다음 모델로 자동으로 넘어갑니다. 키는 이 기기의 localStorage에만 저장되고 서버로 보내지 않습니다.</div>
             <div class="err" id="orKeyErr"></div>
           </div>
           <div class="lcard"><h3>계산 기준</h3><div class="lnote">한국·중국의 과거 서머타임과 표준시 변천은 브라우저의 IANA 시간대 데이터로 처리합니다. 사주는 절입 시각과 출생지 경도·균시차를 반영한 진태양시로 계산하고, 일주는 자정에 바뀌며 23시 이후는 야자시로 봅니다. 자미두수는 음력·윤달을 반영한 iztro 엔진을 씁니다.</div><div class="hintline" id="orBuild"></div></div>
@@ -2935,12 +2936,12 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 })();
 </script>
 
-<script src="oracle-lib.js?v=202612081452" defer></script>
-<script src="oracle-data.js?v=202612081452" defer></script>
-<script src="oracle.js?v=202612081452" defer></script>
+<script src="oracle-lib.js?v=202612090803" defer></script>
+<script src="oracle-data.js?v=202612090803" defer></script>
+<script src="oracle.js?v=202612090803" defer></script>
 <script>
 (function(){
-  var V="202612081452";
+  var V="202612090803";
   try{
     fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
       if(!j||!j.v||j.v===V)return;
