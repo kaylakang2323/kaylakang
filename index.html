@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612100908"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612100922"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
 <title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="oracle.css?v=202612100908">
+<link rel="stylesheet" href="oracle.css?v=202612100922">
 <style>
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
@@ -2656,12 +2656,14 @@ try{
     zoomed=on;
     if(on){
       zx=px;zz=pz;zyaw=yaw;zpitch=pitch;
-      const dx=px-LX,dz=pz-LZ,r=Math.hypot(dx,dz)||1;
-      yaw=Math.atan2(-dx/r,-dz/r);pitch=Math.max(-.02,Math.min(.14,pitch));
-      window.MS_ZOOM_FOV=17;cam.fov=17;cam.updateProjectionMatrix();
-      toast('망원경으로 보는 중이에요. 다시 누르면 돌아와요');
+      const dx=px-LX,dz=pz-LZ,r=Math.hypot(dx,dz)||1,ux=dx/r,uz=dz/r;
+      /* 접안경 앞으로 한 걸음 — 망원경 몸통이 시야를 가리지 않게 창가 쪽으로 선다 */
+      px=LX+ux*3.55;pz=LZ+uz*3.55;zx=px;zz=pz;
+      yaw=Math.atan2(-ux,-uz);pitch=-0.06;
+      window.MS_ZOOM_FOV=24;cam.fov=24;cam.updateProjectionMatrix();
+      toast('망원경으로 보는 중이에요. 화면을 끌어 둘러보고, 다시 누르면 돌아와요');
     }else{
-      window.MS_ZOOM_FOV=0;yaw=zyaw;pitch=zpitch;fit();
+      window.MS_ZOOM_FOV=0;px=zx;pz=zz;yaw=zyaw;pitch=zpitch;fit();
     }
   };
   scopes.forEach(dg=>{const p=polar(dg,4.55),hs=hotspot('망원경',LX+p[0]*K,BY+OY+1.4,LZ+p[1]*K,()=>zoom(!zoomed),5);hs.lv=1;hs.vr=9;hs.occ=false;});
@@ -2968,12 +2970,12 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 })();
 </script>
 
-<script src="oracle-lib.js?v=202612100908" defer></script>
-<script src="oracle-data.js?v=202612100908" defer></script>
-<script src="oracle.js?v=202612100908" defer></script>
+<script src="oracle-lib.js?v=202612100922" defer></script>
+<script src="oracle-data.js?v=202612100922" defer></script>
+<script src="oracle.js?v=202612100922" defer></script>
 <script>
 (function(){
-  var V="202612100908";
+  var V="202612100922";
   try{
     fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
       if(!j||!j.v||j.v===V)return;
