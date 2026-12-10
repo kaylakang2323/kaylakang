@@ -56,13 +56,27 @@ OR.time={tzOffsetMin,localToUTC,utcToLocal,offsetLabel,dstNote};
 /* ---------- 프로필 (최대 3명) ---------- */
 const MAX_PROFILES=3;
 const DEFAULT_CITY=OD.CITIES[0];
+/* 기본 출생 정보는 1990년 1월 1일(시간 모름)이다. 실제 생일은 설정에서 직접 넣어 기기에만 저장한다. */
+const DEFAULT_Y=1990,DEFAULT_M=1,DEFAULT_D=1;
 function newProfile(name){
-  return {id:'p'+Math.random().toString(36).slice(2,8),name:name||'나',y:1989,m:1,d:23,hh:12,mm:0,unknown:true,gender:'female',
+  return {id:'p'+Math.random().toString(36).slice(2,8),name:name||'나',y:DEFAULT_Y,m:DEFAULT_M,d:DEFAULT_D,hh:12,mm:0,unknown:true,gender:'female',
     city:{n:'서울',lat:37.5665,lon:126.9780,tz:'Asia/Seoul'},manual:false,lat:37.5665,lon:126.9780,tz:'Asia/Seoul'};
 }
 function loadProfiles(){
   let ps=LS.get(OR.KEYS.profiles,null);
   if(!ps||!ps.length){ps=[newProfile('나')];LS.set(OR.KEYS.profiles,ps);LS.set(OR.KEYS.active,ps[0].id);}
+  /* 예전 기본값(1989-01-23 · 시간 모름 · 서울 · 이름 '나')이 그대로 남아 있으면 새 기본값으로 한 번만 옮긴다.
+     사용자가 직접 고친 프로필(이름·도시·시간이 다름)은 건드리지 않는다. */
+  if(!LS.get('maeum.oracle.defaultMigrated',false)){
+    let touched=false;
+    ps.forEach(p=>{
+      if(p&&p.y===1989&&p.m===1&&p.d===23&&p.unknown===true&&(!p.name||p.name==='나')&&p.city&&p.city.n==='서울'){
+        p.y=DEFAULT_Y;p.m=DEFAULT_M;p.d=DEFAULT_D;touched=true;
+      }
+    });
+    if(touched)LS.set(OR.KEYS.profiles,ps);
+    LS.set('maeum.oracle.defaultMigrated',true);
+  }
   /* 저장된 프로필이 3명을 넘으면 지금 쓰는 프로필을 남기고 앞에서부터 3명만 둔다 */
   if(ps.length>MAX_PROFILES){
     const id=LS.get(OR.KEYS.active,null);
@@ -547,7 +561,7 @@ function saju(s){
     : `신약과 신강 사이의 중화입니다. 상황에 따라 힘을 쓰는 방식이 달라지며 균형 감각이 강점입니다.`]});
   const elo=Object.keys(s.elW).sort((a,b)=>s.elW[b]-s.elW[a]);
   const many=elo[0],none=elo[elo.length-1];
-  out.push({h:'오행',p:[`${many}(${s.elW[many].toFixed(1)})이 가장 많고 ${none}(${s.elW[none].toFixed(1)})이 가장 적습니다. ${EL_TRAIT[many]}의 힘이 자연스럽게 나오고, ${EL_TRAIT[none]}은 의식해서 채워야 합니다.`]});
+  out.push({h:'오행',p:[`${many}(${s.elW[many].toFixed(1)})이 가장 많고 ${none}(${s.elW[none].toFixed(1)})이 가장 적습니다. ${EL_TRAIT[many]}의 힘이 자연스럽게 나오고, ${EL_TRAIT[none]}${J(EL_TRAIT[none],'은/는')} 의식해서 채워야 합니다.`]});
   const godCnt={};s.gods.forEach(g=>godCnt[g.name]=(godCnt[g.name]||0)+1);
   const gtop=Object.keys(godCnt).sort((a,b)=>godCnt[b]-godCnt[a])[0];
   const gi=OD.TEN_GODS.find(g=>g.n===gtop);
@@ -555,10 +569,9 @@ function saju(s){
   const cur=s.daeun.find(d=>{const age=(new Date().getFullYear())-s.instant.y+1;return age>=d.age&&age<d.age+10;});
   if(cur){
     const cs=OD.STEMS[cur.stem],cb=OD.BRANCHES[cur.branch];
-    out.push({h:'현재 대운',p:[`${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운입니다. ${cs.el}·${cb.el}의 기운이 ${OD.TEN_GODS.find(g=>g.n===OR.saju.tenGod(s.dp.stem,cur.stem))?.n||''}으로 작동하는 10년입니다.`]});
+    out.push({h:'현재 대운',p:[`${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운입니다. ${cs.el}·${cb.el}의 기운이 ${OD.TEN_GODS.find(g=>g.n===OR.saju.tenGod(s.dp.stem,cur.stem))?.n||''}${J(OD.TEN_GODS.find(g=>g.n===OR.saju.tenGod(s.dp.stem,cur.stem))?.n||'','으로/로')} 작동하는 10년입니다.`]});
   }
-  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
-  out.push({h:'올해',p:[`${s.seunYear}년은 ${se.n}${sb.n}(${se.img})의 해입니다. ${OR.saju.tenGod(s.dp.stem,s.seun.stem)}의 자리가 열리니 그 주제가 눈에 띄게 반복됩니다.`]});
+  /* 올해·오늘은 '올해 · 오늘' 카드에서 원국과의 관계까지 길게 푼다. 여기서는 중복하지 않는다. */
   return out;
 }
 
@@ -594,7 +607,9 @@ function ziwei(z){
     out.push({h:'명궁',p:[`명궁은 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${mtxt}`]});
   }
   const soul=z.soul,body=z.body;
-  out.push({h:'명주·신주',p:[`명주는 ${soul}, 신주는 ${body}. 명주는 겉으로 드러나는 성향, 신주는 나이가 들며 몸에 붙는 성향입니다.`]});
+  const pOf=nm=>{for(const q of z.palaces){if(q.major.some(x=>x.name===nm)||q.minor.some(x=>x.name===nm))return q;}return null;};
+  const sp=pOf(soul),bp=pOf(body);
+  out.push({h:'명주·신주',p:[`명주는 ${soul}, 신주는 ${body}입니다. `+(sp?`명주 ${soul}은 ${sp.name}궁에 앉아, 평생의 성향이 ${sp.name}궁의 주제에서 반복해서 드러납니다. `:'')+(bp?`신주 ${body}는 ${bp.name}궁에 앉아, 나이 들며 그 궁의 주제가 성향으로 굳습니다.`:'')]});
   out.push({h:'오행국',p:[`${z.five}입니다. 이 국이 대운의 시작 나이와 흐름의 속도를 정합니다.`]});
   const pick=['재백','관록','부처','천이'];
   const lines=[];
@@ -889,18 +904,178 @@ function astroDeep(c,tr){
 /* ================= 사주: 자세히 ================= */
 function godCounts(s){const o={};s.gods.forEach(g=>{o[g.name]=(o[g.name]||0)+1;});return o;}
 function groupCount(gc,names){return names.reduce((a,n)=>a+(gc[n]||0),0);}
+
+/* ---------- 사주: 지지 관계 (합·충·형·해·파) ---------- */
+const HAP=[[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
+const CHUNG=[[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]];
+const HAE=[[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]];
+const PAIRPA=[[0,9],[1,4],[2,11],[3,6],[5,8],[7,10]];
+const HYUNG=[[2,5],[2,8],[5,8],[1,10],[7,10],[1,7],[0,3]];
+function inPairs(list,a,b){return list.some(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));}
+function brRel(a,b){
+  if(a==null||b==null)return null;
+  if(a===b)return {t:'복음(伏吟)',d:'같은 글자가 겹쳐 그 기운이 두 배로 세집니다. 같은 주제가 한 해에 몰려 옵니다.'};
+  if(inPairs(HAP,a,b))return {t:'육합(六合)',d:'두 글자가 합해 하나로 묶입니다. 사람과 일이 서로 붙어 움직이고, 혼자 결정하기보다 함께 정할 때 풀립니다.'};
+  if(inPairs(CHUNG,a,b))return {t:'충(冲)',d:'정면으로 부딪혀 자리가 흔들립니다. 이동·변화·재배치로 나타나며, 미뤄 둔 일이 이때 드러납니다.'};
+  if(inPairs(HYUNG,a,b))return {t:'형(刑)',d:'서로를 조이며 긴장을 만듭니다. 규칙과 책임의 압박, 사람 사이의 서운함으로 나타납니다.'};
+  if(inPairs(HAE,a,b))return {t:'해(害)',d:'겉으로 드러나지 않는 어긋남입니다. 말하지 않은 것이 쌓여 나중에 문제가 됩니다.'};
+  if(inPairs(PAIRPA,a,b))return {t:'파(破)',d:'묶인 것이 풀려 다시 짜입니다. 계획이 한 번 깨졌다가 다른 모양으로 다시 잡힙니다.'};
+  return null;
+}
+function pillarBranches(s){
+  const out=[['년주',s.yp.branch],['월주',s.mBr],['일주',s.dp.branch]];
+  if(s.hp)out.push(['시주',s.hp.branch]);
+  return out;
+}
+function relLines(s,branch,short){
+  return pillarBranches(s).map(function(x){
+    const r=brRel(branch,x[1]);if(!r)return null;
+    const b=OD.BRANCHES[x[1]];
+    const d=short?r.d.split('. ')[0]+'.':r.d;
+    return x[0]+' '+b.n+'('+b.animal+')'+J(b.n,'과/와')+' '+r.t+' — '+d;
+  }).filter(Boolean);
+}
+/* 지금이 어느 달(절기 기준 월지)인지 */
+function curMonthBranch(){
+  try{
+    const lon=((OR.saju.sunLonAt(Date.now())%360)+360)%360;
+    const mi=Math.floor(((((lon-315)%360)+360)%360)/30);
+    return (2+mi)%12;
+  }catch(e){return null;}
+}
+const GOD_YEAR={
+  비견:'내 이름으로 하는 일이 늘어나는 해입니다. 동업·독립·새 프로젝트를 내 기준으로 시작하기 좋고, 반대로 남과 같은 자리에 서면 경쟁심이 살아납니다.',
+  겁재:'판이 커지고 사람이 많이 오가는 해입니다. 함께 벌이는 일에 기회가 있지만, 몫을 나누는 계산이 흐려지면 손해가 남습니다.',
+  식신:'만든 것을 편안하게 꺼내 놓는 해입니다. 콘텐츠·요리·돌봄·교육처럼 꾸준히 반복하는 일이 성과로 쌓입니다.',
+  상관:'재주와 말이 밖으로 드러나는 해입니다. 발표·기획·비판이 빛나지만, 말이 앞서면 관계가 상합니다.',
+  편재:'돈이 크게 도는 해입니다. 기회를 잡는 감각이 살아나지만 벌이는 만큼 나가는 것도 커집니다.',
+  정재:'계획과 관리로 쌓는 해입니다. 급여·계약·보증금처럼 숫자가 정해진 돈이 움직이고, 성실함이 그대로 결과가 됩니다.',
+  편관:'압박과 경쟁이 세지는 해입니다. 위기 대응이 강점이 되지만, 몸과 마음의 긴장을 오래 안고 갑니다.',
+  정관:'자리와 책임이 오는 해입니다. 조직·제도·시험·계약처럼 규칙 안에서 인정받는 일이 생깁니다.',
+  편인:'남다른 몰입과 연구의 해입니다. 남이 가지 않는 길을 파고들기 좋고, 대신 혼자 고립되기 쉽습니다.',
+  정인:'배움과 보호를 받는 해입니다. 공부·자격·문서·집안의 도움처럼 나를 받쳐 주는 것이 들어옵니다.'
+};
+const GOD_ACT={
+  비견:'내 이름을 걸고 할 일 하나를 정해 시작하세요. 남의 판에 얹혀 가는 일은 올해 잘 맞지 않습니다.',
+  겁재:'돈이 오가는 약속은 숫자와 날짜로 남기세요. 같이 벌이는 일은 몫을 먼저 정해 두면 탈이 없습니다.',
+  식신:'잘하는 것을 정해진 요일과 시간에 반복하세요. 반복이 그대로 실적이 되는 해입니다.',
+  상관:'말과 글로 남기는 일 — 발표, 원고, 제안서. 보내기 전에 한 번 더 읽는 습관이 관계를 지켜 줍니다.',
+  편재:'큰 지출은 한 번에 하지 말고 두 번에 나눠 집행하세요. 월 단위 현금 흐름표를 보면 기회가 보입니다.',
+  정재:'통장·보험·구독을 정리하고 자동 저축을 하나 거세요. 숫자를 확인하는 것만으로 불안이 줄어듭니다.',
+  편관:'할 일을 줄이고 한 가지에 집중하세요. 잠과 식사를 일정하게 두는 것이 올해의 실력입니다.',
+  정관:'자격·계약·서류를 미루지 마세요. 규칙을 지키는 사람으로 보이는 것이 올해 가장 큰 자산입니다.',
+  편인:'배움 하나를 끝까지 파고드세요. 사람 만나는 자리를 일부러 달력에 넣어 두면 고립을 막습니다.',
+  정인:'공부·자격·문서에 투자하세요. 윗사람이나 집안의 도움을 거절하지 말고 받아 두세요.'
+};
+/* 올해(세운) — 원국과의 관계까지 붙여 길게 */
+function sajuYear(s){
+  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
+  const seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
+  const me=OD.STEMS[s.dp.stem],mb=OD.BRANCHES[s.dp.branch];
+  const gc=godCounts(s);
+  const jae=groupCount(gc,['정재','편재']),gwan=groupCount(gc,['정관','편관']),sik=groupCount(gc,['식신','상관']),in_=groupCount(gc,['정인','편인']);
+  const rels=relLines(s,s.seun.branch);
+  const p=[
+    s.seunYear+'년은 '+se.n+sb.n+'년입니다. '+se.img+' 쪽 기운이 '+me.n+'('+me.el+') 일간 위로 올라왔고, 한 해의 자리는 지지 '+sb.n+'('+sb.animal+'·'+sb.el+')'+J(sb.n,'이/가')+' 잡습니다. 일간에게 '+se.n+J(se.n,'은/는')+' '+seg+J(seg,'이/가')+' 되는 글자입니다.',
+    seg+J(seg,'이/가')+' 되는 해의 성격 — '+(GOD_YEAR[seg]||'')
+  ];
+  if(rels.length){
+    p.push('세운의 '+sb.n+J(sb.n,'이/가')+' 원국과 맺는 관계 — '+rels.join(' / ')+' 같은 사건이라도 합으로 얽히면 사람과 붙어서, 충으로 얽히면 자리가 흔들리며 움직입니다. 올해 벌어지는 일이 갑작스럽게 느껴진다면 대개 이 자리에서 나옵니다.');
+  }else{
+    p.push('세운의 '+sb.n+J(sb.n,'은/는')+' 원국의 어느 지지와도 합·충으로 얽히지 않습니다. 크게 흔들리기보다 이미 있던 흐름이 이어지는 해이고, 그래서 올해의 결과는 새 운보다 내가 쌓아 온 것에 가깝습니다.');
+  }
+  /* 오행·십신 구조와 세운이 만나는 지점 */
+  if((seg==='정재'||seg==='편재')&&jae===0){
+    p.push('원국 여덟 글자에는 재성(돈을 담는 그릇)이 하나도 없습니다. 평소에는 돈이 저절로 모이지 않는 구조인데, 올해만 '+seg+'가 문을 열어 줍니다. 이런 해의 돈은 벌리는 힘보다 담는 규칙에서 갈립니다 — 들어온 돈을 어디에 둘지 미리 정해 두지 않으면 연말에 남는 것이 없습니다.');
+  }else if((seg==='정관'||seg==='편관')&&gwan>=3){
+    p.push('원국에 이미 관성(책임·자리)이 '+gwan+'개로 두껍습니다. 거기에 세운까지 '+seg+'를 얹으니 올해는 맡는 일이 늘고 기준도 높아집니다. 잘 견디는 사주지만, 모든 요청을 받아들이면 몸이 먼저 신호를 보냅니다. 맡을 것과 넘길 것을 나누는 것이 올해의 핵심입니다.');
+  }else if((seg==='식신'||seg==='상관')&&sik<=1){
+    p.push('표현(식상)이 얇은 원국에 세운이 '+seg+'를 데려왔습니다. 그동안 만들어 두고 꺼내지 못한 것이 있다면, 올해가 그것을 밖으로 내놓을 때입니다. 내놓지 않으면 이 기운은 말이 세지는 쪽으로만 쓰입니다.');
+  }else if((seg==='정인'||seg==='편인')&&in_===0){
+    p.push('배움(인성)이 비어 있는 원국에 세운이 '+seg+'를 채워 줍니다. 공부·자격·문서처럼 나를 받쳐 주는 것이 올해 들어오니, 이 기회를 지나치면 다음 대운까지 기다려야 합니다.');
+  }else{
+    p.push('원국의 '+me.el+' 일간에 세운의 '+sb.el+' 기운이 더해집니다. '+(sb.el===me.el?'같은 결이라 힘이 보태지고, 내 방식이 그대로 통하는 해입니다.':(OR.saju.tenGod?'':'')+'다른 결이라 낯선 자극이 들어오고, 그 자극이 나를 넓히는 재료가 됩니다.'));
+  }
+  /* 계절 — 세운 지지의 기운이 가장 센 때 */
+  const season={0:'겨울(12~1월)',1:'늦겨울(1~2월)',2:'봄(2~4월)',3:'봄(3~4월)',4:'늦봄(4~5월)',5:'초여름(5~6월)',6:'한여름(6~8월)',7:'늦여름(7~9월)',8:'가을(8~10월)',9:'가을(9~10월)',10:'늦가을(10~11월)',11:'초겨울(11~12월)'}[s.seun.branch];
+  p.push('세운 '+sb.n+'의 기운은 '+season+'에 가장 세집니다. 큰 결정과 계약은 그 구간에 맞추면 같은 노력에도 결과가 잘 붙고, 반대 계절에는 확인과 정리에 쓰는 편이 낫습니다.');
+  const act=GOD_ACT[seg]||'';
+  const out=[{h:'올해 — '+s.seunYear+'년 '+se.n+sb.n+'년 · '+seg,s:'세운 · 원국과의 관계',p:p}];
+  /* 이번 달 */
+  const cmb=curMonthBranch();
+  if(cmb!=null){
+    const cbr=OD.BRANCHES[cmb];
+    const r=brRel(s.seun.branch,cmb);
+    const q=[
+      '지금은 절기로 '+cbr.n+'월('+cbr.animal+'·'+cbr.el+')입니다. '+(r
+        ? '이번 달의 기운이 세운의 '+sb.n+J(sb.n,'과/와')+' '+r.t+'으로 만납니다 — 올해의 큰 흐름이 이번 달에 한 번 눌리거나 풀리는 자리입니다.'
+        : '이번 달은 세운의 흐름과 특별히 얽히지 않아, 세운의 기운이 그대로 이어집니다.')
+    ];
+    const mr=brRel(cmb,s.dp.branch);
+    if(mr)q.push('이번 달 '+cbr.n+J(cbr.n,'이/가')+' 내 일지 '+mb.n+J(mb.n,'과/와')+' '+mr.t+J(mr.t,'을/를')+' 이룹니다 — '+mr.d+' 이번 달 결정은 내 생활의 중심(몸·집·가까운 사람)에 먼저 닿습니다.');
+    q.push('남은 해는 정리와 마무리에 쓰세요. 올해 '+seg+'의 결론은 연말에 숫자로 확인하는 것이 가장 정확합니다 — 통장, 계약서, 일정표 중 하나를 골라 눈으로 확인하면 이 해가 남긴 것이 분명해집니다.');
+    out.push({h:'이번 달과 남은 흐름',s:cbr.n+'월 · 연말',p:q});
+  }
+  out.push({h:'그래서 올해 할 일',s:'구체적으로',p:[act,'한 해를 마무리할 때는 올해 늘어난 것(사람·일·돈)과 줄어든 것을 같이 적어 보세요. '+seg+'의 해에 늘어난 것을 내년까지 끌고 가면 그것이 다음 대운의 바탕이 됩니다.']});
+  return out;
+}
+/* 오늘(일진) — 원국·세운과의 관계까지 */
+function sajuToday(s){
+  const il=OD.STEMS[s.iljin.stem],ib=OD.BRANCHES[s.iljin.branch];
+  const igod=OR.saju.tenGod(s.dp.stem,s.iljin.stem);
+  const me=OD.STEMS[s.dp.stem];
+  const rels=relLines(s,s.iljin.branch);
+  const yr=brRel(s.seun.branch,s.iljin.branch);
+  const p=[
+    '오늘 일진은 '+il.n+ib.n+'일, '+me.n+' 일간 기준으로 '+igod+J(igod,'이/가')+' 되는 날입니다. '+((GOD_YEAR[igod]||'').replace(/해입니다/g,'날입니다').replace(/해에 /g,'날에 ')),
+    '일진의 기운('+ib.el+')은 일간('+me.el+')에게 '+(function(){
+      const g={목:'화',화:'토',토:'금',금:'수',수:'목'},c={목:'토',토:'수',수:'화',화:'금',금:'목'};
+      if(ib.el===me.el)return '같은 결로 겹쳐 내 방식이 그대로 통하는 날';
+      if(g[ib.el]===me.el)return '나를 낳아 주는(생) 기운이라 힘이 실리는 날';
+      if(g[me.el]===ib.el)return '내가 꺼내 쓰는(설) 기운이라 에너지가 밖으로 나가는 날';
+      if(c[ib.el]===me.el)return '나를 누르는(극) 기운이라 밖의 압박이 세지는 날';
+      return '내가 다스리는(극) 기운이라 판을 쥐는 날';
+    })()+'입니다. 일진은 하루짜리 기운이라, 큰 결정의 근거로 쓰기보다 그날의 컨디션과 만남의 결을 볼 때 씁니다.'
+  ];
+  const relsS=relLines(s,s.iljin.branch,true);
+  if(relsS.length)p.push('오늘 '+ib.n+J(ib.n,'이/가')+' 원국의 지지와 맺는 관계 — '+relsS.join(' / ')+' 오늘 하루의 사건은 대개 이 자리에서 시작됩니다.');
+  if(yr)p.push('세운의 '+OD.BRANCHES[s.seun.branch].n+J(OD.BRANCHES[s.seun.branch],'과/와')+' 오늘 '+ib.n+J(ib.n,'과/와')+' '+yr.t+J(yr.t,'을/를')+' 이뤄, 올해의 큰 흐름이 오늘 하루 한 번 눌리거나 풀립니다.');
+  p.push('오늘 할 일 — '+((GOD_ACT[igod]||'').replace(/해입니다/g,'날입니다').replace(/해입니다\./g,'날입니다.').replace(/해에 /g,'날에 '))+' 하루의 결은 길게 잡지 말고, 오전에 하나·오후에 하나만 정해 두면 충분합니다.');
+  return [{h:'오늘 — '+il.n+ib.n+'일 · '+igod,s:'일진',p:p}];
+}
 function sajuDeep(s){
   const out=[],me=OD.STEMS[s.dp.stem],mb=OD.BRANCHES[s.dp.branch];
-  out.push(sec('사주명리는 이렇게 읽습니다','천간 · 지지 · 오행 · 십신',[
-    '사주는 태어난 연·월·일·시를 각각 천간(하늘의 기운, 10개)과 지지(땅의 기운, 12개) 두 글자로 적은 네 기둥, 여덟 글자입니다. 천간과 지지가 짝을 이뤄 60갑자를 만들고, 그래서 같은 날이 60일마다 돌아옵니다.',
-    '기준은 일간 — 태어난 날의 천간입니다. 사주에서 "나"를 뜻하고, 나머지 일곱 글자는 모두 일간과의 관계로 읽습니다. 그 관계가 십신(비견·겁재·식신·상관·정재·편재·정관·편관·정인·편인)입니다.',
-    '오행(목·화·토·금·수)은 서로 낳고(상생) 누르는(상극) 관계로 움직입니다. 목생화·화생토·토생금·금생수·수생목이 상생, 목극토·토극수·수극화·화극금·금극목이 상극입니다. 많은 오행은 그대로 나오고, 적은 오행은 의식해서 채워야 합니다.',
-    '월주는 절입(태양 황경 315도 입춘부터 30도마다)으로 정해지고, 해도 입춘에서 바뀝니다. 일주는 자정에 바뀌며 23시 이후는 야자시로 봅니다. 이 계산은 출생지 경도와 균시차를 반영한 진태양시를 씁니다.',
-    '대운은 절입까지의 날짜로 정합니다 — 3일을 1년으로 보고, 1일을 4개월로 셉니다. 그래서 대운이 시작하는 나이가 사람마다 다릅니다.'
-  ]));
+  /* 원국(사주 여덟 글자)을 실제 값으로 한 장씩 풀어 쓴다. 보는 법 설명이 아니라 이 사람의 글자 이야기다. */
+  const pilKey=[['y','년주','초년과 뿌리, 집안의 분위기'],['m','월주','청년기와 사회로 나가는 문, 직장과 부모'],['d','일주','나 자신과 배우자, 생활의 중심']];
+  if(s.hp)pilKey.push(['h','시주','말년과 자녀·후배, 안으로 향하는 방향']);
+  const godAt=(k,pos)=>{const g=s.gods.find(x=>x.pillar===k&&(pos==='천간'?x.pos==='천간':x.pos.indexOf('지지')===0));return g?g.name:'';};
+  const pilLines=pilKey.map(function(x){
+    const k=x[0],nm=x[1],mean=x[2];
+    const st=k==='y'?s.yp.stem:(k==='m'?s.mStem:(k==='d'?s.dp.stem:s.hp.stem));
+    const br=k==='y'?s.yp.branch:(k==='m'?s.mBr:(k==='d'?s.dp.branch:s.hp.branch));
+    const S=OD.STEMS[st],B=OD.BRANCHES[br];
+    const gs=godAt(k,'천간'),gb=godAt(k,'지지');
+    return nm+'는 '+S.n+B.n+' — 위로 '+S.n+'('+S.el+'·'+S.img+')'+J(S.n,'이/가')+' '+gs+', 아래로 '+B.n+'('+B.el+'·'+B.animal+')'+J(B.n,'이/가')+' '+gb+'입니다. '+nm+'는 '+mean+J(mean,'을/를')+' 봅니다. '+(GOD_LINE[gs]||'')+' '+(GOD_LINE[gb]||'');
+  });
+  const natalRels=[];
+  const pbs=pillarBranches(s);
+  for(let x=0;x<pbs.length;x++)for(let y=x+1;y<pbs.length;y++){
+    const r=brRel(pbs[x][1],pbs[y][1]);
+    if(r)natalRels.push(pbs[x][0]+' '+OD.BRANCHES[pbs[x][1]].n+J(OD.BRANCHES[pbs[x][1]],'과/와')+' '+pbs[y][0]+' '+OD.BRANCHES[pbs[y][1]].n+' — '+r.t+': '+r.d);
+  }
+  out.push(sec('원국 — 이 여덟 글자를 한 장으로','년 · 월 · 일'+(s.hp?' · 시':'')+' 네 기둥',pilLines));
+  if(natalRels.length){
+    out.push(sec('원국 안에서 지지들이 서로 하는 일','합 · 충 · 형 · 해',natalRels.concat([
+      '원국 안의 합과 충은 평생 반복되는 삶의 패턴입니다. 충이 많은 사주는 한자리에 오래 머무는 것보다 옮겨 다니며 판을 새로 짜는 쪽에서 기회를 만나고, 합이 많은 사주는 사람과 사람 사이에서 일이 풀립니다.'
+    ])));
+  }else{
+    out.push(sec('원국 안에서 지지들이 서로 하는 일','합 · 충 · 형 · 해',[
+      '네 지지가 서로 합이나 충으로 강하게 얽히지 않습니다. 각 기둥이 자기 역할을 따로 하는 구조라, 삶의 영역(집안·일·가족)이 서로 크게 끌려다니지 않습니다. 대신 스스로 연결하지 않으면 따로 놀기 쉬우니, 일과 생활을 잇는 의식적인 루틴이 도움이 됩니다.'
+    ]));
+  }
   out.push(sec('일간 — 타고난 성정','일주 천간',[
     `일간은 ${me.n}(${me.han}) ${me.el}·${me.yang?'양':'음'}, ${me.img}입니다. 사주에서 "나"를 뜻하는 글자이고, 모든 해석의 기준이 됩니다. ${STEM_LONG[me.n]}`,
-    `일진(日辰)은 ${me.n}${mb.n}입니다. 겉으로 드러나는 천간과 속에 깔린 지지가 ${me.el}${J(me.el,'과/와')} ${mb.el}${J(mb.el,'을/를')} 이루고 있어, ${me.el===mb.el?'평소의 모습과 마음속 바탕이 크게 어긋나지 않습니다.':'겉으로 보이는 방식과 속에 깔린 바탕이 조금 다릅니다. 말과 행동이 따로 읽히는 순간이 있다면 여기서 나옵니다.'}`
+    `일주(日柱)는 ${me.n}${mb.n}입니다. 겉으로 드러나는 천간과 속에 깔린 지지가 ${me.el}${J(me.el,'과/와')} ${mb.el}${J(mb.el,'을/를')} 이루고 있어, ${me.el===mb.el?'평소의 모습과 마음속 바탕이 크게 어긋나지 않습니다.':'겉으로 보이는 방식과 속에 깔린 바탕이 조금 다릅니다. 말과 행동이 따로 읽히는 순간이 있다면 여기서 나옵니다.'}`
   ]));
   const st=s.strength;
   const stMain=st.label==='신강'
@@ -930,7 +1105,7 @@ function sajuDeep(s){
   });
   out.push(sec('십신 — 어떤 자리가 열려 있는가','일간을 기준으로 본 관계',[
     ...gl,
-    `십신은 많고 적음보다 "어디에 있는지"가 중요합니다. 같은 편(비견·겁재)이 많으면 자기 힘으로 가려는 마음이 크고, 식상(식신·상관)이 많으면 표현과 재주로 나가며, 재성(정재·편재)은 일과 돈, 관성(정관·편관)은 책임과 자리, 인성(정인·편인)은 배움과 보호를 뜻합니다. 이 사주는 ${Object.keys(gc).sort((a,b)=>gc[b]-gc[a]).slice(0,2).map(n=>`${n} ${gc[n]}개`).join(', ')}${J('개','이/가')} 눈에 띄어, 그 주제가 인생에서 되풀이됩니다.`
+    `${Object.keys(gc).sort((a,b)=>gc[b]-gc[a]).slice(0,2).map(n=>`${n} ${gc[n]}개`).join(', ')}${J('개','이/가')} 눈에 띄는 원국입니다. 십신은 많고 적음보다 '어디에 앉았는지'가 중요합니다 — 같은 십신이라도 년주에 있으면 집안·초년의 일로, 월주에 있으면 직장·사회의 일로, 일주에 있으면 내 몸과 배우자와의 일로 드러납니다. 그래서 위 목록의 자리를 함께 보세요.`
   ]));
   const nowAge=new Date().getFullYear()-s.instant.y+1;
   const cur=s.daeun.find(d=>nowAge>=d.age&&nowAge<d.age+10);
@@ -940,18 +1115,13 @@ function sajuDeep(s){
     dl.push(`${d.age}세(${d.from}~${d.to}) ${OD.STEMS[d.stem].n}${OD.BRANCHES[d.branch].n} — ${tg}${cur&&cur.age===d.age?' ◀ 지금':''}: ${GOD_LINE[tg]}`);
   });
   out.push(sec('대운 — 10년 단위의 흐름',`${s.daeunDir} · ${s.daeunStart?s.daeunStart.years+'세 '+s.daeunStart.months+'개월부터':'계산 전'}`,dl));
-  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
-  const seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
-  out.push(sec(`올해 — ${s.seunYear}년 세운`,'올해의 자리',[
-    `올해는 ${se.n}${sb.n}(${se.img})의 해입니다. 일간 기준으로 ${seg}의 자리가 열리므로, ${GOD_LINE[seg]}`,
-    `오늘 일진은 ${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}일입니다. 일진은 하루 단위의 기운이라, 큰 결정보다 그날의 컨디션과 만남의 결을 볼 때 씁니다. 세운은 한 해의 큰 흐름, 대운은 10년의 바탕입니다.`
+  out.push(sec('올해와 오늘은 위 카드에서 더 길게','세운 · 일진',[
+    `올해 ${s.seunYear}년 ${OD.STEMS[s.seun.stem].n}${OD.BRANCHES[s.seun.branch].n}년과 오늘 일진 ${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}일은 위의 '올해 · 오늘' 카드에서 원국·이번 달과의 관계까지 붙여 길게 풀었습니다. 대운은 10년의 바탕, 세운은 한 해의 큰 흐름, 일진은 하루의 결입니다.`
   ]));
   /* 지장간 — 지지 속에 숨은 천간 */
   const pilMeta=[['년주',s.yp.branch],['월주',s.mBr],['일주',s.dp.branch]];
   if(s.hp)pilMeta.push(['시주',s.hp.branch]);
-  out.push(sec('지지와 지장간','열두 지지 속에 숨은 천간',[
-    '지지 하나에는 천간 두세 개가 숨어 있습니다. 겉으로 드러나는 기운(본기)과 그 안에 섞인 기운(중기·여기)을 함께 보는 이유입니다. 오행 분포도 이 숨은 기운을 가중치로 넣어 계산합니다.'
-  ],pilMeta.map(([nm,b])=>{
+  out.push(sec('지지와 지장간 — 이 원국의 지지 속','지지 하나에 천간 두세 개가 숨어 있습니다',pilMeta.map(([nm,b])=>{
     const B=OD.BRANCHES[b];
     return `${nm} ${B.n}(${B.animal}·${B.el}) — 지장간 ${B.hidden.map((h,i)=>h+(i===0?'(본기)':'')).join(', ')}`;
   })));
@@ -982,33 +1152,100 @@ function palaceStars(p){
   const mn=p.minor.slice(0,3).map(s=>s.name).join('·');
   return `${mj}${mn?' / '+mn:''}`;
 }
+
+/* ---------- 자미두수: 사화가 어느 궁에 앉는지, 그 궁에서 무엇을 하라는지 ---------- */
+const PALACE_LIFE={
+  명궁:'나 자신의 상태와 선택',형제:'형제·친구·동료와의 거리',부처:'배우자와 가장 가까운 인연',
+  자녀:'자녀와 창작물, 내가 낳은 것',재백:'돈을 버는 방식과 쓰는 습관',질액:'몸과 마음의 건강',
+  천이:'집 밖의 활동과 이동',노복:'사람을 쓰고 곁에 두는 방식',관록:'일과 사회적 자리',
+  전택:'집과 재산, 부동산과 생활의 기반',복덕:'마음의 여유와 즐거움',부모:'부모·윗사람·문서와 자격'
+};
+const PALACE_ACT={
+  전택:{
+    화록:'집이나 재산에서 이득이 붙는 자리입니다. 매매·임대·이사 계약을 이 해에 묶으면 조건이 좋아지고, 지금 가진 집을 어떻게 쓸지 결정하기 좋습니다. 다만 록은 들어오는 힘이라, 들어간 돈이 다시 돌아오는 구조(전세·임대·매도·용도 변경)까지 함께 짜야 남습니다.',
+    화권:'집에 대한 결정권이 내게 오는 자리입니다. 가족과 상의하되 최종 결정은 내가 잡게 되니, 예산·지역·면적 기준을 종이에 먼저 적어 두면 흔들리지 않습니다.',
+    화과:'집과 관련된 서류·등기·세금·수리 기록이 인정받는 자리입니다. 미뤄 둔 등기·전입·보험·재산세 정리를 이 해에 끝내면 오래 남는 이득이 됩니다.',
+    화기:'집과 재산에서 막힘과 집착이 붙는 자리입니다. 이 해에는 큰 매수나 큰 공사를 서두르지 말고, 대출·명의·보증금 문제를 먼저 정리하세요. 집을 얻으려 무리한 조건을 받아들이면 그 조건이 몇 년을 따라옵니다. 지금 사는 집을 정비하고 버티는 쪽이 이깁니다.'},
+  재백:{화록:'돈이 들어오는 문이 열립니다. 버는 방식을 하나 더 붙이기 좋은 해입니다.',화권:'돈을 쓰는 결정권이 내게 옵니다. 예산을 정하는 사람이 되면 새는 돈이 줄어듭니다.',화과:'돈에 관한 계약·정산·세금이 인정받습니다. 미뤄 둔 정산을 끝내세요.',화기:'돈이 새는 자리입니다. 보증·공동명의·큰 투자를 이 해에는 미루고 고정지출부터 줄이세요.'},
+  관록:{화록:'일에서 이득이 붙습니다. 급여·기간 같은 조건을 다시 협의하기 좋습니다.',화권:'일에서 결정권이 커집니다. 책임이 늘지만 그만큼 발언권이 생깁니다.',화과:'일에서 평판이 붙습니다. 결과를 문서와 기록으로 남기면 그대로 인정받습니다.',화기:'일에서 막힘이 반복됩니다. 일을 더 벌이기보다 하나를 끝내는 데 집중하세요.'},
+  부처:{화록:'배우자·가까운 인연에게서 도움이 옵니다.',화권:'가까운 관계에서 주도권이 생깁니다. 상대의 몫을 남겨 두는 것이 오래 갑니다.',화과:'관계에서 신뢰가 쌓입니다. 함께한 것을 기록해 두면 힘이 됩니다.',화기:'가까운 사이에 서운함이 쌓입니다. 말하지 않은 것을 오래 두면 굳으니 먼저 꺼내세요.'},
+  천이:{화록:'집 밖에서 기회가 옵니다. 이동·여행·외부 활동이 이득이 됩니다.',화권:'밖에서 주도권을 잡습니다. 내가 자리를 만드는 해입니다.',화과:'밖에서 이름이 알려집니다.',화기:'이동에서 피로가 쌓입니다. 일정을 줄이고 한곳에 머무는 시간을 확보하세요.'},
+  자녀:{화록:'자녀·창작물에서 기쁨과 이득이 옵니다.',화권:'자녀·창작에 대한 결정권이 생깁니다.',화과:'자녀·창작물이 인정받습니다. 결과물을 세상에 내놓기 좋은 해입니다.',화기:'자녀·창작에 마음이 붙들립니다. 완벽을 미루고 일단 내놓으세요.'},
+  형제:{화록:'동료·친구에게서 도움이 옵니다.',화권:'또래 사이에서 주도권이 생깁니다.',화과:'동료 사이에서 평판이 오릅니다.',화기:'동료 사이에 엇갈림이 생깁니다. 돈과 역할을 말로 분명히 하세요.'},
+  복덕:{화록:'쉬는 것에서 이득이 옵니다. 좋아하는 일에 시간을 쓰세요.',화권:'쉬는 방식을 내가 정합니다.',화과:'마음의 여유가 인정받습니다.',화기:'쉬어도 개운하지 않습니다. 자리를 바꿔 쉬어 보세요.'},
+  질액:{화록:'몸의 회복이 빠른 해입니다.',화권:'몸을 관리하는 주도권을 잡습니다.',화과:'건강 관리가 성과로 나타납니다.',화기:'몸이 먼저 신호를 보냅니다. 검진과 수면을 미루지 마세요.'},
+  부모:{화록:'윗사람·문서에서 도움이 옵니다.',화권:'윗사람과의 관계에서 발언권이 생깁니다.',화과:'자격·문서가 인정받습니다.',화기:'문서·서류에서 막힘이 생깁니다. 서명 전에 한 번 더 읽으세요.'},
+  노복:{화록:'사람을 쓰는 자리에서 이득이 옵니다.',화권:'사람을 이끄는 권한이 생깁니다.',화과:'함께 일한 결과가 인정받습니다.',화기:'사람 때문에 마음이 상합니다. 역할을 문서로 나누세요.'}
+};
+/* 별 이름으로 그 별이 앉은 궁을 찾는다 (주성·보좌성 모두) */
+function palaceOfStar(z,name){
+  for(const p of z.palaces){
+    if(p.major.some(x=>x.name===name)||p.minor.some(x=>x.name===name))return p;
+  }
+  return null;
+}
+/* [화록,화권,화과,화기] 별 목록 → 어느 궁에 앉았는지 */
+function mutagenLands(z,list){
+  if(!list||!list.length)return [];
+  return list.map(function(name,i){
+    const p=palaceOfStar(z,name);
+    return {star:name,name:SIHUA_NAME[i],idx:i,palace:p?p.name:null,pal:p};
+  });
+}
+function landLines(lands){
+  return lands.map(function(L){
+    const act=(PALACE_ACT[L.palace]||{})[L.name]||'';
+    return L.star+' '+L.name+' → '+(L.palace?L.palace+'궁('+(PALACE_LIFE[L.palace]||'')+')':'궁을 찾지 못함')+(act?' · '+act:'');
+  });
+}
+/* 집·재산: 이 명반의 전택궁과 올해 사화를 보고 '무엇을 하라'까지 정한다 */
+function propAdvice(prop,lands){
+  if(!prop)return [];
+  const names=prop.major.map(x=>x.name).concat(prop.minor.map(x=>x.name));
+  const g=lands.filter(function(L){return L.palace==='전택';}).map(function(L){return L.idx;});
+  const hasJi=g.indexOf(3)>=0,hasLok=g.indexOf(0)>=0||names.indexOf('무곡')>=0||names.indexOf('천부')>=0,hasDoc=names.indexOf('문곡')>=0||names.indexOf('문창')>=0||g.indexOf(2)>=0;
+  const out=[];
+  out.push(hasJi
+    ? '① 사고파는 결정 — 올해는 매수·매도를 서두르지 마세요. 화기가 전택궁에 닿는 해에는 조건이 좋아 보여도 뒤에 붙는 비용(대출·수리·명의·세금)이 커집니다. 지금 사는 집을 정비하고 버티는 쪽이 이깁니다.'
+    : hasLok
+      ? '① 사고파는 결정 — 이 명반의 전택궁에 재물의 별(무곡·천부)이 앉아 있어, 집은 버는 쪽으로 쓸 때 힘이 납니다. 매수는 서두르지 않되, 지금 가진 집을 임대·전세·용도 변경처럼 돌아오는 구조로 바꾸는 결정은 올해 검토할 만합니다.'
+      : '① 사고파는 결정 — 올해는 새로 크게 사기보다 지금 가진 집의 조건을 다듬는 쪽이 맞습니다. 이사는 계약 조건을 두 번 확인한 뒤에 정하세요.');
+  out.push(hasDoc
+    ? '② 서류 — 이 명반은 전택궁에 문서의 별(문곡·문창)이 붙어 있어, 등기·계약서·보험·재산세·수리 견적서를 정리하는 것만으로 이득이 남습니다. 미뤄 둔 등기나 전입, 임대차 계약 갱신을 올해 안에 끝내세요.'
+    : '② 서류 — 집에 관한 서류(등기·계약서·보험·세금)를 한곳에 모아 두세요. 서류가 흩어져 있으면 좋은 기회가 와도 결정이 늦어집니다.');
+  out.push('③ 돈의 상한 — 집에 들어갈 돈(수리·이사·보증금)의 상한을 숫자로 먼저 정하고, 그 위로는 쓰지 마세요. 이 명반은 들어오는 돈보다 나가는 돈에서 갈리므로, 상한 하나가 1년의 재산을 지킵니다.');
+  return out;
+}
+function landShort(lands){
+  return lands.map(function(L){return L.star+'('+L.name+(L.palace?'·'+L.palace+'궁':'')+')';}).join(', ');
+}
 function ziweiDeep(z){
   const out=[];
   const ming=gong(z,'명궁');
-  out.push(sec('자미두수는 이렇게 읽습니다','음력 생년월일 · 12궁 · 14주성 · 사화',[
-    '자미두수는 태어난 해·월·일·시를 음력으로 바꿔 열두 궁에 별을 배치한 명반(命盤)입니다. 점성술이 하늘의 실제 각도를 쓰는 것과 달리, 자미두수는 음양오행과 간지의 규칙으로 별의 자리를 정합니다.',
-    '열두 궁은 삶의 열두 영역입니다 — 명궁(나)·형제·부처(배우자)·자녀·재백(돈)·질액(건강)·천이(이동)·노복(사람)·관록(일)·전택(집)·복덕(마음)·부모. 별이 어느 궁에 앉았는지로 그 영역을 읽습니다.',
-    '주성은 14개(자미·천기·태양·무곡·천동·염정·천부·태음·탐랑·거문·천상·천량·칠살·파군)이고, 자미계 6성과 천부계 8성으로 나뉩니다. 여기에 보좌성(문창·문곡·좌보·우필 등)과 살성(화성·경양 등)이 붙어 결을 더합니다.',
-    '사화(四化)는 네 개의 별에 붙는 화록(기회)·화권(권한)·화과(인정)·화기(걸림)입니다. 대한과 유년마다 사화가 바뀌며 그 시기의 사건을 만듭니다.',
-    '오행국은 대운이 시작하는 나이와 흐름의 속도를 정하고, 명주는 평생의 성향, 신주는 나이 들며 붙는 성향입니다.'
-  ]));
-  out.push(sec('명반 읽는 법','12궁을 펼쳐 놓은 지도',[
-    '명반은 네모난 열두 칸에 열두 궁을 지지 순서대로 놓은 지도입니다. 바깥 테두리를 따라 시계 반대 방향으로 자·축·인·묘… 순서가 흐르고, 각 칸에 별이 배치됩니다. 이 별들이 어느 궁에 앉았는지로 그 영역의 성향을 읽습니다.',
-    '궁은 이렇게 읽습니다 — ' + Object.keys(GONG_MEAN).map(k=>`${k}: ${GONG_MEAN[k]}`).join(', ') + '.',
-    `이 명반은 ${z.lunar}생, ${z.chinese}, ${z.five}입니다. 명궁은 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'}에 있고, 명주는 ${z.soul}, 신주는 ${z.body}입니다.`
+  /* 명반을 실제 값으로 읽는다. '보는 법' 설명 대신 이 명반의 별·궁·사화가 무엇을 뜻하는지 쓴다. */
+  const soulPal=palaceOfStar(z,z.soul),bodyPal=palaceOfStar(z,z.body);
+  const majorPal=z.palaces.filter(p=>p.major.length),emptyPal=z.palaces.filter(p=>!p.major.length);
+  out.push(sec('이 명반 — 한 장으로','음력 생년월일 · 열두 궁 · 사화',[
+    `${z.lunar}생, 사주로는 ${z.chinese}, 오행국은 ${z.five}입니다. ${emptyPal.length?`열두 궁 중 ${majorPal.length}궁에 주성이 앉았고 ${emptyPal.length}궁이 공궁(주성이 없는 궁)입니다.`:'열두 궁 모두에 주성이 앉아 있습니다.'} 주성이 앉은 궁은 그 영역의 성격이 또렷하게 드러나고, 공궁은 마주 보는 궁의 별을 빌려 읽으므로 자리(환경)에 따라 모습이 달라집니다.`,
+    `명궁은 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'}이고, 명주 ${z.soul}${soulPal?`은 ${soulPal.name}궁(${PALACE_LIFE[soulPal.name]})에`:''} 앉아 있습니다. 신주 ${z.body}${bodyPal?J(z.body,'은/는')+' '+bodyPal.name+'궁('+PALACE_LIFE[bodyPal.name]+')에':''} 앉아 있습니다. 명주는 평생 이어지는 성향, 신주는 나이 들며 몸에 붙는 성향입니다.`,
+    (z.dec?`지금은 ${z.dec.range[0]}~${z.dec.range[1]}세 ${z.dec.palace}궁 대한입니다. 이 10년의 사건은 ${landShort(mutagenLands(z,z.dec.mutagen))} 네 별이 어느 궁에 앉았는지로 정해집니다.`:'')
   ]));
   if(ming){
     out.push(sec('명궁 — 나의 중심','타고난 성향과 인생의 축',[
       `명궁은 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${gongText(z,ming)}`,
-      `명궁은 사주로 치면 일간, 점성술로 치면 태양과 상승궁을 함께 본 자리입니다. 여기에 어떤 별이 앉았느냐가 이 사람이 인생에서 반복해서 쓰는 힘을 정합니다.${ming.major.length?'':''} 위의 별 결이 이 사람의 기본값입니다.`
+      ming.major.length
+        ? `명궁에 주성이 또렷하게 앉은 명반이라, 어떤 자리에 놓여도 자기 성향이 먼저 드러납니다. ${ming.major.map(x=>STAR_SHORT[x.name]||'').filter(Boolean).join(' · ')} — 이 결이 사람을 대할 때, 일을 고를 때 반복해서 나옵니다.`
+        : `명궁이 공궁이라 성격이 하나로 정해져 있지 않습니다. 이 경우 사람은 '어떤 사람이냐'보다 '어느 자리에 놓였느냐'로 더 크게 바뀝니다 — 같은 사람도 판이 바뀌면 다른 얼굴이 나오고, 그래서 자리를 고르는 일이 곧 운을 고르는 일이 됩니다.`
     ]));
   }
-  const bodyPal=z.palaces.find(p=>p.body);
-  out.push(sec('명주와 신주','겉의 성향과 나이 들며 붙는 성향',[
-    `명주는 ${z.soul}, 신주는 ${z.body}입니다. 명주는 타고나서 평생 이어지는 성향, 신주는 살아가며 몸에 붙는 후천적인 성향입니다.`,
-    (z.soul===z.body
-      ? `지금 명주와 신주가 ${z.soul}(으)로 같습니다. 겉과 속, 젊을 때와 나이 든 뒤의 성향이 크게 달라지지 않고 한 방향으로 깊어집니다. ${MAIN_LONG[z.soul]||''}`
-      : `${[MAIN_LONG[z.soul],MAIN_LONG[z.body]].filter(Boolean).join(' ')} 두 별의 결이 서로 다른 방향을 가리키면, 젊을 때의 모습과 중년 이후의 모습이 꽤 달라집니다.`)
+  out.push(sec('명주와 신주 — '+z.soul+'과 '+z.body+J(z.body,'이/가')+' 앉은 자리','겉의 성향과 나이 들며 붙는 성향',[
+    `명주는 ${z.soul}, 신주는 ${z.body}입니다. ${z.soul===z.body?'둘이 같아 평생 같은 방향으로 깊어지는 명반입니다.':'둘이 달라 젊을 때의 모습과 중년 이후의 모습이 꽤 달라지는 명반입니다.'}`,
+    soulPal
+      ? `명주 ${z.soul}${J(z.soul,'이/가')} ${soulPal.name}궁(${PALACE_LIFE[soulPal.name]})에 앉았습니다. 명주는 평생의 성향을 맡는 별이라, ${z.soul}의 결 — ${STAR_SHORT[z.soul]||MAIN_LONG[z.soul]||''} — 이 ${soulPal.name}궁의 주제에서 반복해서 쓰입니다. 즉 이 사람의 성향은 ${PALACE_LIFE[soulPal.name]} 쪽에서 가장 선명하게 드러납니다. ${soulPal.major.length?'그 궁에 '+palaceStars(soulPal)+'이 함께 앉아 결을 더합니다.':'그 궁이 공궁이라 결이 상황에 따라 달라집니다.'}`
+      : `명주 ${z.soul}이 명반에서 궁을 찾지 못했습니다.`,
+    bodyPal
+      ? `신주 ${z.body}${J(z.body,'이/가')} ${bodyPal.name}궁(${PALACE_LIFE[bodyPal.name]})에 앉았습니다. 신주는 나이 들며 몸에 붙는 성향이라, 중년 이후에는 ${z.body}의 결 — ${STAR_SHORT[z.body]||''} — 이 삶의 중심으로 올라옵니다.${bodyPal.decadal&&bodyPal.decadal.range[0]<=(z.dec&&z.dec.age&&z.dec.age.nominalAge?z.dec.age.nominalAge+26:0)?` 이 궁이 ${bodyPal.decadal.range[0]}~${bodyPal.decadal.range[1]}세 대한이라, 그 시기에 신주의 성향이 사건으로 드러납니다.`:''}`
+      : `신주 ${z.body}가 명반에서 궁을 찾지 못했습니다.`
   ]));
   const mainGongs=['재백','관록','부처','천이','복덕'];
   const gl=[];
@@ -1020,27 +1257,50 @@ function ziweiDeep(z){
   out.push(sec('주요 궁 — 일과 돈, 관계의 자리','재백 · 관록 · 부처 · 천이 · 복덕',gl));
   if(z.dec){
     const d=z.dec;
-    out.push(sec('대한 — 지금의 10년','10년마다 옮겨 가는 큰 흐름',[
-      `지금은 ${d.range[0]}~${d.range[1]}세 ${d.stem}${d.branch} 대한, ${d.palace}궁에 머물고 있습니다. 대한은 그 10년 동안 사건이 집중되는 궁을 말합니다. ${GONG_MEAN[d.palace]?`이 시기에는 ${GONG_MEAN[d.palace]}${J(GONG_MEAN[d.palace],'이/가')} 삶의 중심으로 떠오릅니다.`:''}`,
-      `사화는 ${d.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')} — 이 네 별이 이 10년의 사건을 만듭니다. ${d.mutagen.map((s,i)=>`${s}에 ${SIHUA_MEAN[i]}`).join(' ')}`
-    ]));
+    const dl=mutagenLands(z,d.mutagen);
+    const dp=gong(z,d.palace);
+    const dAct=dl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a.replace(/이 해/g,'이 10년'):'';}).filter(Boolean);
+    const decP=[
+      `지금은 ${d.range[0]}~${d.range[1]}세 ${d.stem}${d.branch} 대한, ${d.palace}궁에 머물고 있습니다. 대한은 그 10년 동안 사건이 집중되는 궁입니다. ${GONG_MEAN[d.palace]?`이 시기에는 ${GONG_MEAN[d.palace]}${J(GONG_MEAN[d.palace],'이/가')} 삶의 중심으로 떠오릅니다.`:''}${dp?' 그 궁에는 '+palaceStars(dp)+'이 앉아 있습니다.':''}`,
+      `이 10년의 사화는 ${d.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다. 사화는 별 하나하나에 붙는 것이 아니라, 그 별이 앉은 궁의 주제에 붙습니다. 이 명반에서는 이렇게 앉았습니다 —`,
+      ...landLines(dl),
+      dAct.length?`그래서 이 10년은 이렇게 쓰는 것이 맞습니다. ${dAct.join(' ')}`:'',
+      `대한의 궁이 ${d.palace}궁이라는 것은, 이 10년의 크고 작은 사건이 결국 ${GONG_MEAN[d.palace]||d.palace} 문제로 모인다는 뜻입니다. 그 영역에서 오는 기회를 일부러 크게 잡고, 다른 영역은 욕심을 조금 덜어 내면 10년이 훨씬 가볍게 지나갑니다.`
+    ].filter(Boolean);
+    out.push(sec('대한 — 지금의 10년','10년마다 옮겨 가는 큰 흐름 · 사화가 앉은 궁',decP));
   }
   if(z.yr){
-    out.push(sec('유년 — 올해','한 해의 자리',[
-      `올해는 ${z.yr.stem}${z.yr.branch}년으로 ${z.yr.palace}궁에 닿습니다. ${GONG_MEAN[z.yr.palace]?`올해는 ${GONG_MEAN[z.yr.palace]}${J(GONG_MEAN[z.yr.palace],'이/가')} 눈에 띄는 해입니다.`:''} 유년 사화는 ${z.yr.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다.`,
-      `대한이 10년의 큰 틀이라면 유년은 그 안의 한 해입니다. 올해의 사화가 어느 별에 붙었는지 보면, 그 해에 무엇이 풀리고 무엇이 막히는지가 드러납니다.`
-    ]));
+    const y=z.yr;
+    const yl=mutagenLands(z,y.mutagen);
+    const yp=gong(z,y.palace);
+    const prop=gong(z,'전택'),jb=gong(z,'재백'),gr=gong(z,'관록');
+    const propLands=yl.filter(function(L){return L.palace==='전택';});
+    const yAct=yl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a:'';}).filter(Boolean);
+    const yP=[
+      `올해는 ${y.stem}${y.branch}년으로 ${y.palace}궁에 닿습니다. ${GONG_MEAN[y.palace]?`유년이 ${y.palace}궁에 닿았으니, 올해의 사건은 ${GONG_MEAN[y.palace]} 쪽에서 가장 자주 생깁니다.`:''}${yp?' 그 궁에 '+palaceStars(yp)+'이 앉아 있어, 올해는 이 별의 결로 일이 풀립니다.':''} 유년 사화는 ${y.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다.`,
+      `사화는 그 별이 앉은 궁의 주제에 붙습니다. 올해 이 명반에서는 이렇게 앉았습니다 —`,
+      ...landLines(yl),
+      yAct.length?`그래서 올해는 이렇게 쓰세요. ${yAct.join(' ')}`:'',
+      /* 집과 재산 — 유년이 어느 궁에 닿든, 전택궁과 재백궁은 따로 짚어 준다 */
+      prop
+        ? `집과 재산을 따로 보면 — 전택궁은 ${prop.stem}${OR.ziwei.BR_NAME[prop.branch]}에 ${palaceStars(prop)}이 앉아 있습니다. ${gongText(z,prop)} ${propLands.length?`올해 유년 사화 중 ${propLands.map(function(L){return L.star+'('+L.name+')';}).join(', ')}${J(propLands[0].star,'이/가')} 이 궁에 닿습니다. ${propLands.map(function(L){return (PALACE_ACT['전택']||{})[L.name]||'';}).join(' ')}`:`올해 유년 사화는 전택궁에 직접 닿지 않습니다. 그래서 집과 재산은 새로 크게 벌어지기보다, 이미 가진 것을 정리하고 조건을 다듬는 쪽이 맞습니다.`} ${propAdvice(prop,yl).join(' ')}`
+        : '',
+      jb?`돈의 자리(재백궁)는 ${jb.stem}${OR.ziwei.BR_NAME[jb.branch]} ${palaceStars(jb)}입니다. ${yl.some(function(L){return L.palace==='재백';})?'올해 사화가 이 궁에 닿아 돈의 방식이 실제로 바뀝니다.':'올해 사화는 이 궁에 닿지 않아, 돈은 지금의 방식을 유지하는 해입니다. 새로 벌이기보다 새는 곳을 막는 쪽이 남습니다.'}`:'',
+      gr?`일의 자리(관록궁)는 ${gr.stem}${OR.ziwei.BR_NAME[gr.branch]} ${palaceStars(gr)}입니다. ${yl.some(function(L){return L.palace==='관록';})?'올해 사화가 이 궁에 닿아 일의 조건이 실제로 움직입니다.':'올해 사화는 이 궁에 닿지 않아, 일은 큰 변화보다 쌓는 해입니다.'}`:'',
+      `정리하면 — 올해는 ${GONG_MEAN[y.palace]||y.palace} 쪽에서 일이 생기고, 그 안에서 ${yl.filter(function(L){return L.idx===0;}).map(function(L){return L.palace+'궁의 이득';}).join('')||'이득'}과 ${yl.filter(function(L){return L.idx===3;}).map(function(L){return L.palace+'궁의 막힘';}).join('')||'막힘'}이 함께 옵니다. 이득이 오는 자리에는 일부러 기회를 만들고, 막히는 자리에는 새로 크게 걸지 마세요. 그 한 가지만 지켜도 한 해가 훨씬 편해집니다.`
+    ].filter(Boolean);
+    out.push(sec('유년 — 올해 '+y.stem+y.branch+'년','한 해의 자리 · 사화가 앉은 궁 · 집과 재산',yP));
   }
   /* 열두 궁 전체 */
   const all=z.palaces.slice().sort((a,b)=>a.branch-b.branch);
   out.push(sec('열두 궁 전체 — 명반을 한 줄씩','지지 순서',[
-    '명반의 열두 칸을 지지 순서로 풀어 썼습니다. 괄호 안은 그 궁이 맡는 삶의 영역이고, 뒤의 두 숫자는 그 궁이 맡는 대한의 나이 구간입니다. 표를 보며 특정 영역이 궁금할 때 다시 돌아오면 됩니다.'
+    '괄호 안은 그 궁이 맡는 삶의 영역이고, 뒤의 두 숫자는 그 궁이 맡는 대한의 나이 구간입니다. 특정 영역이 궁금할 때 다시 돌아오면 됩니다.'
   ],all.map(p=>`${p.name}(${GONG_MEAN[p.name]||''}) ${p.stem}${OR.ziwei.BR_NAME[p.branch]} — ${palaceStars(p)}${p.decadal&&p.decadal.range?' · '+p.decadal.range[0]+'–'+p.decadal.range[1]+'세':''}`)));
   /* 이 명반의 주성들 */
   const present=[];
   z.palaces.forEach(p=>p.major.forEach(st=>{if(!present.some(x=>x.name===st.name))present.push({name:st.name,palace:p.name,mut:st.mutagen});}));
   if(present.length)out.push(sec('이 명반의 주성들 — 어느 궁에 앉았는가','14주성의 실제 배치',[],present.map(x=>
-    `${x.name} — ${x.palace}궁${x.mut?' ('+mutName(x.mut)+'이(가) 붙음)':''}: ${MAIN_LONG[x.name]||''}`
+    `${x.name} — ${/궁$/.test(x.palace)?x.palace:x.palace+'궁'}${x.mut?' ('+mutName(x.mut)+J(mutName(x.mut),'이/가')+' 붙음)':''}: ${MAIN_LONG[x.name]||''}`
   ).concat([`주성은 명궁 하나만 보지 않고, 재백·관록·부처·복덕까지 함께 봅니다. 같은 별이라도 어느 궁에 앉았느냐에 따라 다른 사건으로 나타나기 때문입니다.`])));
   return out;
 }
@@ -1086,69 +1346,65 @@ function summary(a,s,z,tr,p){
   const ming=z?gong(z,'명궁'):null;
   const mingStars=ming?ming.major.map(m=>m.name):[];
   const mingKey=mingStars.length?mingStars.join('·'):(ming?'공궁':'—');
+  const alt=ming&&!ming.major.length?(function(){const o=z.palaces.find(x=>x.branch===(ming.branch+6)%12);return o&&o.major.length?o.name+'궁 '+o.major.map(x=>x.name).join('·'):'';})():'';
   const same=EL2DAY[sun.sign.el]===me.el;
   const sameMoon=EL2DAY[moon.sign.el]===me.el;
   const order=OD.EL_ORDER.slice().sort((x,y)=>s.elW[y]-s.elW[x]);
   const many=order[0],few=order[order.length-1];
-  const chips=[`태양 ${sun.sign.n}`,`달 ${moon.sign.n}`,`상승 ${asc.sign.n}`,`${me.n}${mb.n} 일주`,`명궁 ${mingKey}`];
-  const line=`${sun.sign.key}의 태양 · ${moon.sign.n}의 달 · ${me.n}(${me.el}) 일간 · 명궁 ${mingKey} — 겉과 속, 힘을 내는 자리가 여기서 만납니다.`;
-  const head=[
-    `사람들이 먼저 보는 것은 ${asc.sign.n}의 상승궁이고, 대화가 길어지면 ${sun.sign.n} 태양의 결 — ${sun.sign.key} — 이 드러납니다. 그 아래에서 ${moon.sign.n}의 달이 ${moon.sign.gift} 쪽에서 안심하고, 사주로는 ${me.n}(${me.el}) 일간, ${STEM_SHORT[me.n]}이 실제 힘의 자리입니다. 자미두수 명궁은 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'}${mingStars.length?'의 '+mingKey:'의 공궁'}입니다.`,
-    same
-      ?`태양의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 일간의 ${me.el}${J(me.el,'이/가')} 같은 계열이라, 겉으로 드러나는 방식과 실제로 힘을 내는 자리가 한 방향으로 정렬돼 있습니다. 처음 만난 사람의 인상과 오래 곁에 있는 사람이 아는 모습이 크게 어긋나지 않습니다.`
-      :`태양의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 일간의 ${me.el}${J(me.el,'이/가')} 서로 다른 계열이라 겉과 속의 온도가 다릅니다. 처음 보이는 인상과 편해진 뒤의 모습이 다르고, 두 언어를 함께 읽어야 자기 이해가 정확해집니다. 어디서 어긋나고 어디서 맞는지는 바로 아래 교차 검증에 값과 함께 적었습니다.`,
-    `이 카드에는 네 체계를 엮은 결론만 두었습니다. 오늘의 결은 '오늘 하루', 체계별 원리와 세부 지표·긴 풀이는 점성술·사주·자미두수 탭으로 옮겼습니다.`
-  ];
-  const who=[
-    sec('겉과 속의 온도','상승궁 · 태양 · 달',[
-      `상승궁 ${asc.sign.n}${J(asc.sign.n,'은/는')} ${asc.sign.key}로 문을 열고, 태양 ${sun.sign.n}${J(sun.sign.n,'은/는')} 자기 자리를 잡습니다. 상승궁은 태어난 시각으로 정해지므로, 출생 시간이 바뀌면 이 첫인상이 가장 크게 달라집니다.`,
-      `문을 닫고 혼자 있을 때의 기준은 달 ${moon.sign.n}입니다. ${MOON_TONE[moon.sign.el]} 달이 ${moon.house}하우스(${OD.HOUSES[moon.house-1].k})에 있어 ${OD.HOUSES[moon.house-1].d} 쪽에서 마음이 풀립니다. 같은 이유로 그 영역이 비면 크게 지칩니다.`,
-      sameMoon
-        ?`달의 원소(${moon.sign.el})${J(moon.sign.el,'이/가')} 일간의 ${me.el}${J(me.el,'과/와')} 같은 계열이라, 기분이 움직이는 방향과 힘을 쓰는 방향이 같습니다. 컨디션이 좋을 때 일이 풀리고, 가라앉으면 몸이 먼저 멈추는 편입니다.`
-        :`달의 원소(${moon.sign.el})${J(moon.sign.el,'이/가')} 일간의 ${me.el}${J(me.el,'과/와')} 다릅니다. 마음이 원하는 것과 해야 한다고 아는 것이 따로 움직이니, 기분이 나쁠 때 곧바로 판단하지 말고 하루를 두는 편이 안전합니다.`
-    ]),
-    sec('힘을 내는 자리','사주 일간 · 오행',[
-      `일간은 ${me.n}(${me.el}·${me.yang?'양':'음'}), ${me.img}입니다. ${STEM_SHORT[me.n]} — ${s.strength.label==='신강'?'자기 힘이 세서 밀고 나가는 쪽이 편하지만, 나눠 맡기고 흘려보내는 연습이 균형을 만듭니다.':s.strength.label==='신약'?'혼자 밀기보다 나를 도와주는 사람·배움·루틴을 곁에 둘 때 훨씬 멀리 갑니다.':'밀 때와 물러설 때를 가르는 균형 감각이 강점이고, 생활의 리듬을 지키는 것이 곧 운을 지키는 일입니다.'}`,
-      `오행은 ${many} ${s.elW[many].toFixed(1)} · ${few} ${s.elW[few].toFixed(1)}로 ${many}${J(many,'이/가')} 가장 많고 ${few}${J(few,'은/는')} 가장 적습니다. ${EL_HI_S[many]||''} 반대로 ${few}${J(few,'은/는')} 의식해서 채워야 하는 자리입니다 — ${EL_LO_S[few]||''}`
-    ]),
-    sec('사람들 앞의 결','자미두수 명궁',[
-      ming
-        ?`명궁은 ${ming.stem}${OR.ziwei.BR_NAME[ming.branch]}에 있습니다. ${mingStars.length?mingKey+' — '+mingStars.map(n=>STAR_SHORT[n]||'').filter(Boolean).join(' '):'주성이 없는 공궁(空宮)이라, 마주 보는 궁의 별에서 성격을 빌려 읽습니다.'}`
-        :'명궁을 계산하지 못했습니다.',
-      `명주는 ${z?z.soul:'-'}, 신주는 ${z?z.body:'-'}. 명주는 평생 이어지는 성향, 신주는 나이 들며 몸에 붙는 성향입니다. ${z&&z.soul===z.body?'둘이 같아 한 방향으로 깊어집니다.':'둘이 달라 젊을 때와 중년 이후의 모습이 꽤 달라집니다.'}`
-    ])
-  ];
-  /* 일 · 재물 */
-  const h10=a.planets.filter(x=>x.house===10),h2=a.planets.filter(x=>x.house===2),h6=a.planets.filter(x=>x.house===6);
-  const mc=a.mcSign;
   const gc=godCounts(s);
   const sik=groupCount(gc,['식신','상관']),jae=groupCount(gc,['정재','편재']),gwan=groupCount(gc,['정관','편관']);
   const injeong=groupCount(gc,['정인','편인']),bigyeon=groupCount(gc,['비견','겁재']);
-  const gwanrok=z?gong(z,'관록'):null,jaebaek=z?gong(z,'재백'):null;
+  const h10=a.planets.filter(x=>x.house===10),h2=a.planets.filter(x=>x.house===2),h7=a.planets.filter(x=>x.house===7);
+  const mc=a.mcSign,venus=a.planets[3];
+  const gwanrok=z?gong(z,'관록'):null,jaebaek=z?gong(z,'재백'):null,buch=z?gong(z,'부처'):null;
   const cur=curDaeun(s);
-  let workConc;
-  if(h10.length&&sik>=2)workConc=`일이 사람 앞에 보이는 자리이고, 재능을 꺼내는 문(식상 ${sik})도 넓습니다. 발표·기획·가르침·콘텐츠처럼 만든 것을 드러내 평가받는 자리에서 성과가 남습니다.`;
-  else if(h10.length)workConc=`일이 사람 앞에 보이는 자리이지만 재능을 꺼내는 문(식상 ${sik})은 좁습니다. 실력을 말과 기록으로 남기지 않으면 묻히기 쉬우니, 스스로 증명할 자리를 만들어야 합니다.`;
-  else if(sik>=2)workConc=`재능의 문(식상 ${sik})은 넓은데 사회적 자리(10하우스)가 비어 있습니다. 조직의 직함보다 결과물로 자리를 만드는 방식이 어울립니다.`;
-  else workConc=`일의 자리도 재능의 문도 크지 않습니다. 넓게 벌이기보다 한 우물에서 오래 쌓는 쪽이 이 사람의 방식입니다.`;
-  const work=[
-    sec('일이 드러나는 방식','10하우스 · MC · 관록궁',[
-      `점성술 — 10하우스는 사회에서의 자리입니다. ${h10.length?`여기에 ${namesOf(h10)}${J(namesOf(h10),'이/가')} 있어 ${h10.map(x=>PLANET_MEET[x.id]).join('·')} 쪽이 일의 방식으로 드러납니다.`:'행성이 없어 자리를 스스로 만드는 쪽에 가깝습니다.'} MC는 ${mc.sign.n} — 사회에서 ${mc.sign.key}로 읽힙니다.${h6.length?` 매일의 루틴(6하우스)에는 ${namesOf(h6)}이(가) 있습니다.`:''}`,
-      `사주 — 식상 ${sik} · 재성 ${jae} · 관성 ${gwan} · 인성 ${injeong} · 비겁 ${bigyeon}. ${gwan>=2?'책임과 자리(관성)가 함께 오는 편이라 맡은 일이 커질수록 안정됩니다.':gwan===0?'관성이 없어 서열보다 자기 방식으로 일할 때 편합니다.':'책임은 필요한 만큼만 집니다.'} ${jae>=3?'재물의 문이 넓어 벌이는 힘이 좋지만, 관리가 약하면 들어온 만큼 나갑니다.':''}`,
-      gwanrok?`자미두수 — 관록궁 ${gwanrok.stem}${OR.ziwei.BR_NAME[gwanrok.branch]} ${palaceStars(gwanrok)}.`:'',
-      `겹친 결론 — ${workConc}`
+  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch],seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
+  const chips=[`태양 ${sun.sign.n}`,`달 ${moon.sign.n}`,`상승 ${asc.sign.n}`,`${me.n}${mb.n} 일주`,`명궁 ${mingKey}`];
+  const line=`${sun.sign.key}의 태양 · ${moon.sign.n}의 달 · ${me.n}(${me.el}) 일간 · 명궁 ${mingKey} — 겉과 속, 힘을 내는 자리가 여기서 만납니다.`;
+  /* 이 카드들은 '네 체계를 엮은 결론'만 담는다. 체계별 지표와 긴 풀이는 점성술·사주·자미두수 탭에 있다. */
+  const head=[
+    `사람들이 먼저 보는 것은 ${asc.sign.n}의 상승궁이고, 대화가 길어지면 ${sun.sign.n} 태양의 결 — ${sun.sign.key} — 이 드러납니다. 그 아래에서 ${moon.sign.n}의 달이 ${moon.sign.gift} 쪽에서 안심하고, 사주로는 ${me.n}(${me.el}) 일간, ${STEM_SHORT[me.n]}이 실제 힘의 자리입니다. 자미두수 명궁은 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'}${mingStars.length?'의 '+mingKey:'의 공궁'+(alt?'('+alt+' 차용)':'')}입니다.`,
+    `이 탭에는 네 체계를 겹친 결론만 두었습니다. 체계별 지표와 긴 풀이는 점성술·사주·자미두수 탭에 있고, 여기서는 '그래서 어떤 사람이고, 지금 무엇을 해야 하는가'만 정리합니다.`
+  ];
+  /* 성격과 기질 — 결론 + 근거 */
+  const who=[
+    sec('겉과 속, 힘의 자리','세 체계가 같은 방향을 가리키는 곳',[
+      `겉으로는 ${asc.sign.n}${J(asc.sign.n,'이/가')} ${asc.sign.key}로 문을 열고, 편해지면 ${sun.sign.n}의 ${sun.sign.key}가 나옵니다. 그 아래에서 실제로 힘을 쓰는 자리는 ${me.n}(${me.el}) 일간입니다 — ${STEM_SHORT[me.n]}. ${same?'겉과 힘의 자리가 같은 계열이라, 처음 보이는 모습과 오래 곁에 있는 사람이 아는 모습이 크게 다르지 않습니다.':'겉과 힘의 자리가 다른 계열이라, 처음 보이는 모습보다 일을 맡겼을 때 드러나는 결이 진짜에 가깝습니다.'}`,
+      `${sameMoon?'마음이 움직이는 방향(달 '+moon.sign.el+')과 힘을 쓰는 방향(일간 '+me.el+')이 같습니다. 컨디션이 좋을 때 일이 풀리고, 가라앉으면 몸이 먼저 멈춥니다.':'마음이 움직이는 방향(달 '+moon.sign.el+')과 힘을 쓰는 방향(일간 '+me.el+')이 다릅니다. 마음이 원하는 것과 해야 한다고 아는 것이 따로 움직이니, 기분이 나쁠 때 곧바로 판단하지 말고 하루를 두는 편이 안전합니다.'}`,
+      `${ming&&!ming.major.length?`명궁이 공궁이라 자미두수는 성격을 하나로 정하지 않습니다. ${alt?alt+'의 결을 빌려 읽습니다. ':''}이 경우 사람은 성격보다 '놓인 자리'로 설명하는 편이 정확합니다 — 같은 사람도 판이 바뀌면 다른 얼굴이 나옵니다.`:`명궁 ${mingKey}${J(mingKey,'이/가')} 사람들 앞에서 쓰는 성격을 정합니다 — ${mingStars.map(n=>STAR_SHORT[n]||'').filter(Boolean).join(' · ')}.`}`
     ]),
-    sec('재물의 결','2하우스 · 재성 · 재백궁',[
-      `점성술 — 2하우스는 돈을 벌고 쓰는 방식입니다. ${h2.length?`여기에 ${namesOf(h2)}${J(namesOf(h2),'이/가')} 있어 ${PLANET_MEET[h2[0].id]} 쪽에서 돈이 움직입니다.`:'비어 있어 돈의 방식이 상황을 따라 만들어집니다.'}`,
-      jae?`사주 — 재성 ${jae}개. ${gc['정재']&&gc['편재']?'정재(관리·축적)와 편재(활동·기회)가 함께 있어 버는 방식과 지키는 방식이 둘 다 있습니다.':gc['정재']?'정재(관리·축적) 쪽이라 계획과 성실함이 곧 돈이 됩니다.':'편재(활동·기회) 쪽이라 움직이고 벌이는 자리에서 돈이 붙습니다.'}`:'사주 — 재성이 없습니다. 돈이 저절로 모이지 않는 사주이니 목표 금액을 정해 두고 그 숫자로 움직이면 훨씬 안정됩니다.',
-      jaebaek?`자미두수 — 재백궁 ${jaebaek.stem}${OR.ziwei.BR_NAME[jaebaek.branch]} ${palaceStars(jaebaek)} — 돈을 벌고 쓰는 방식을 보는 자리입니다.`:'',
-      `겹친 결론 — ${jae>=2&&jaebaek&&jaebaek.major.length?'버는 힘(재성)과 지키는 자리(재백궁)가 함께 있습니다. 돈은 들어오는 쪽보다 나가는 쪽을 관리할 때 남습니다.':jae?'돈이 들어오는 문은 열려 있지만 관리가 결론을 바꿉니다. 월 단위로 자동으로 빠지는 저축을 하나 만들어 두면 나머지는 알아서 정리됩니다.':'돈은 저절로 모이지 않는 사주입니다. 들어올 때마다 정해진 비율을 먼저 떼어 두는 규칙 하나가 이 사람에게는 가장 큰 재물운입니다.'}`
+    sec('이 결론의 근거','값으로 확인',[], [
+      `점성술 — 상승 ${asc.sign.n}(${asc.sign.el}) · 태양 ${sun.sign.n}(${sun.sign.el}) · 달 ${moon.sign.n}(${moon.sign.el}) ${moon.house}하우스`,
+      `사주 — 일간 ${me.n}(${me.el}·${me.yang?'양':'음'}) · ${s.strength.label} · ${many} ${s.elW[many].toFixed(1)} / ${few} ${s.elW[few].toFixed(1)}`,
+      z?`자미두수 — 명궁 ${ming?ming.stem+OR.ziwei.BR_NAME[ming.branch]:'-'} ${mingKey} · 명주 ${z.soul} · 신주 ${z.body}`:''
     ])
   ];
-  /* 관계와 마음 */
-  const h7=a.planets.filter(x=>x.house===7);
-  const venus=a.planets[3];
-  const buch=z?gong(z,'부처'):null,cheoni=z?gong(z,'천이'):null;
+  /* 일·재물 — 결론 */
+  let workConc;
+  if(h10.length&&sik>=2)workConc=`일이 사람 앞에 보이는 자리이고, 재능을 꺼내는 문(식상 ${sik})도 넓습니다. 발표·기획·가르침·콘텐츠처럼 만든 것을 드러내 평가받는 자리에서 성과가 남습니다.`;
+  else if(h10.length&&sik<=1)workConc=`일이 사람 앞에 보이는 자리인데, 재능을 꺼내는 문(식상 ${sik})은 좁습니다. 실력을 말과 기록으로 남기지 않으면 묻히기 쉬우니, 결과를 문서·발표·기록으로 남기는 습관이 승부를 가릅니다.`;
+  else if(sik>=2)workConc=`재능의 문(식상 ${sik})은 넓은데 사회적 자리(10하우스)는 비어 있습니다. 조직의 직함보다 결과물로 자리를 만드는 방식이 어울립니다.`;
+  else workConc=`일의 자리도 재능의 문도 크지 않습니다. 넓게 벌이기보다 한 우물에서 오래 쌓는 쪽이 이 사람의 방식입니다.`;
+  const moneyConc=jae>=2&&jaebaek&&jaebaek.major.length
+    ?`버는 힘(재성 ${jae})과 지키는 자리(재백궁 ${palaceStars(jaebaek)})가 함께 있습니다. 다만 이 명반의 돈은 들어오는 쪽보다 나가는 쪽에서 갈리니, 자동으로 빠지는 저축 하나가 결론을 바꿉니다.`
+    :jae?`돈이 들어오는 문(재성 ${jae})은 열려 있지만 관리가 결론을 바꿉니다. 월 단위로 자동으로 빠지는 저축을 하나 만들어 두면 나머지는 알아서 정리됩니다.`
+    :`재성이 없는 사주입니다. 돈이 저절로 모이지 않는 구조라, 들어올 때마다 정해진 비율을 먼저 떼어 두는 규칙 하나가 이 사람에게는 가장 큰 재물운입니다.`;
+  const work=[
+    sec('일 — 어디서 성과가 남는가','결론',[
+      workConc,
+      `${h10.length?`10하우스에 ${namesOf(h10)}${J(namesOf(h10),'이/가')} 모여 있어, ${PLANET_MEET[h10[0].id]} 쪽이 일의 방식으로 드러납니다.`:'10하우스가 비어 있어 사회적 자리를 스스로 만드는 쪽에 가깝습니다.'} 사회에서 읽히는 인상은 MC ${mc.sign.n} — ${mc.sign.key}입니다. ${gwanrok?`자미두수 관록궁은 ${palaceStars(gwanrok)}${J(palaceStars(gwanrok),'이/가')} 맡고 있습니다.`:''}`
+    ]),
+    sec('돈 — 버는 문과 지키는 자리','결론',[
+      moneyConc,
+      `점성술 2하우스는 ${h2.length?namesOf(h2)+' — '+PLANET_MEET[h2[0].id]+' 쪽에서 돈이 움직입니다.':'비어 있어 돈의 방식이 상황을 따라 만들어집니다.'} ${jaebaek?`자미두수 재백궁은 ${jaebaek.stem}${OR.ziwei.BR_NAME[jaebaek.branch]} ${palaceStars(jaebaek)}입니다.`:''}`
+    ]),
+    sec('이 결론의 근거','값으로 확인',[], [
+      `점성술 — 10하우스 ${h10.length?namesOf(h10):'비어 있음'} · MC ${mc.sign.n} · 2하우스 ${h2.length?namesOf(h2):'비어 있음'}`,
+      `사주 — 식상 ${sik} · 재성 ${jae} · 관성 ${gwan} · 인성 ${injeong} · 비겁 ${bigyeon}`,
+      gwanrok?`자미두수 — 관록궁 ${palaceStars(gwanrok)} · 재백궁 ${jaebaek?palaceStars(jaebaek):'-'}`:''
+    ])
+  ];
+  /* 관계 */
   const partnerGod=p.gender==='male'?jae:gwan;
   const partnerName=p.gender==='male'?'재성':'관성';
   const loveConc=moon.sign.el==='물'?`감정을 먼저 읽는 쪽이라 상대가 편하게 느끼지만, 경계가 흐려지면 상대의 기분까지 떠안습니다. ${partnerGod?'인연의 문('+partnerName+' '+partnerGod+')이 열려 있어 다가오는 사람을 고르는 쪽이 유리합니다.':'인연의 문이 좁아 내가 먼저 손을 내밀 때 관계가 시작됩니다.'}`
@@ -1156,30 +1412,33 @@ function summary(a,s,z,tr,p){
     :moon.sign.el==='공기'?`말과 생각으로 가까워지고 감정은 천천히 드러냅니다. 대화가 통해야 마음이 열리므로, 사람을 고르는 기준이 대화의 온도입니다.`
     :`말보다 행동으로 신뢰를 쌓고 쉽게 마음을 열지 않습니다. 한 번 열면 오래 가지만, 먼저 손을 내미는 데 시간이 걸립니다.`;
   const love=[
-    sec('관계의 결','7하우스 · 금성 · 부처궁',[
-      `점성술 — 7하우스는 맺는 관계의 방식입니다. ${h7.length?`${namesOf(h7)}${J(namesOf(h7),'이/가')} 있어 관계마다 ${PLANET_MEET[h7[0].id]}${J(PLANET_MEET[h7[0].id],'이/가')} 따라붙습니다.`:'비어 있어 상대에 맞춰 관계의 방식을 만듭니다.'} 금성은 ${venus.sign.n} ${venus.house}하우스 — ${(OD.PS[venus.signIdx]||[])[3]||''}.`,
-      `사주 — 일지 ${mb.n}(${mb.el})가 배우자 자리이고, ${partnerName} ${partnerGod}개가 인연의 문을 나타냅니다. 배우자 자리의 ${mb.el}${J(mb.el,'은/는')} 일간의 ${me.el}${J(me.el,'과/와')} ${me.el===mb.el?'같은 결':'다른 결'}이라, 가까운 사이에서 ${me.el===mb.el?'말하지 않아도 통하는 부분이 큽니다.':'서로의 방식을 설명해 주는 대화가 필요합니다.'}`,
-      buch?`자미두수 — 부처궁 ${buch.stem}${OR.ziwei.BR_NAME[buch.branch]} ${palaceStars(buch)}.`:'',
-      cheoni?`이동과 만남의 자리(천이궁)는 ${cheoni.stem}${OR.ziwei.BR_NAME[cheoni.branch]} ${palaceStars(cheoni)} — 집 밖에서 만나는 사람에게 인연이 붙는 자리입니다.`:'',
-      `겹친 결론 — ${loveConc}`
+    sec('관계 — 어떤 방식으로 가까워지는가','결론',[
+      loveConc,
+      `가까운 사이에서 반복되는 결은 ${h7.length?namesOf(h7)+'('+PLANET_MEET[h7[0].id]+')':'"상대에 맞춰 만드는" 방식'}이고, 배우자 자리(일지)는 ${mb.n}(${mb.el})입니다. ${me.el===mb.el?'일간과 같은 결이라 말하지 않아도 통하는 부분이 큽니다.':'일간과 다른 결이라 서로의 방식을 설명해 주는 대화가 필요합니다.'} ${buch?`자미두수 부처궁은 ${palaceStars(buch)}입니다.`:''}`
+    ]),
+    sec('이 결론의 근거','값으로 확인',[], [
+      `점성술 — 7하우스 ${h7.length?namesOf(h7):'비어 있음'} · 금성 ${venus.sign.n} ${venus.house}하우스 · 달 ${moon.sign.n}`,
+      `사주 — 일지 ${mb.n}(${mb.el}) · ${partnerName} ${partnerGod}개`,
+      buch?`자미두수 — 부처궁 ${palaceStars(buch)}`:''
     ])
   ];
   /* 지금 시기 */
-  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch],seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
   const dk=cur?GOD_BUCKET[OR.saju.tenGod(s.dp.stem,cur.stem)]:'';
   const zk=z&&z.dec?(PALACE_BUCKET[z.dec.palace]||''):'';
   const now=[
-    sec('지금의 10년','대운 · 대한',[
-      cur?`사주 — ${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운, ${OR.saju.tenGod(s.dp.stem,cur.stem)}의 자리가 10년간 열려 있습니다.`:'대운을 계산하지 못했습니다.',
-      z&&z.dec?`자미두수 — ${z.dec.range[0]}~${z.dec.range[1]}세 ${z.dec.palace}궁 대한, 사화는 ${z.dec.mutagen.join('·')}입니다.`:'',
-      dk&&zk?(dk===zk?`두 체계가 같은 주제(${BUCKET_KO[dk]})를 가리킵니다. 이 10년은 그 주제가 반복해서 커지는 시기로 읽으면 됩니다.`:`사주 대운은 ${BUCKET_KO[dk]} 쪽을, 자미두수 대한은 ${BUCKET_KO[zk]} 쪽을 말합니다. 두 흐름이 번갈아 오므로, 하나가 막히면 다른 쪽에서 성과를 만들어 균형을 잡는 방식이 맞습니다.`):''
+    sec('지금의 10년','대운 · 대한을 겹쳐서',[
+      cur?`사주 대운은 ${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n}, ${OR.saju.tenGod(s.dp.stem,cur.stem)}의 10년입니다. ${GOD_LINE[OR.saju.tenGod(s.dp.stem,cur.stem)]||''}`:'대운을 계산하지 못했습니다.',
+      z&&z.dec?`자미두수 대한은 ${z.dec.range[0]}~${z.dec.range[1]}세 ${z.dec.palace}궁입니다. 이 10년의 사화는 ${z.dec.mutagen.map((x,i2)=>x+'('+SIHUA_NAME[i2]+')').join(', ')}이고, 사화가 앉은 궁이 이 10년의 사건을 만듭니다.`:'',
+      dk&&zk?(dk===zk?`두 체계가 같은 주제(${BUCKET_KO[dk]})를 가리킵니다. 이 10년은 그 주제가 반복해서 커지는 시기입니다.`:`사주 대운은 ${BUCKET_KO[dk]} 쪽을, 자미두수 대한은 ${BUCKET_KO[zk]} 쪽을 말합니다. 두 흐름이 번갈아 오므로, 하나가 막히면 다른 쪽에서 성과를 만들어 균형을 잡는 방식이 맞습니다.`):''
     ]),
-    sec('올해','세운 · 유년',[
-      `${s.seunYear}년은 ${se.n}${sb.n}년, 일간 기준으로 ${seg}의 자리가 열립니다. ${GOD_LINE[seg]||''}`,
-      z&&z.yr?`자미두수로는 올해 ${z.yr.stem}${z.yr.branch}년이 ${z.yr.palace}궁에 닿습니다. ${GONG_MEAN[z.yr.palace]?GONG_MEAN[z.yr.palace]+J(GONG_MEAN[z.yr.palace],'이/가')+' 눈에 띄는 해입니다.':''} 유년 사화는 ${z.yr.mutagen.join('·')}.`:''
+    sec('올해 한 줄','세운 · 유년',[
+      `${s.seunYear}년은 ${se.n}${sb.n}년, 일간 기준 ${seg}의 자리입니다. ${GOD_YEAR[seg]||''}`,
+      z&&z.yr?`자미두수 유년은 ${z.yr.palace}궁에 닿고, 사화는 ${landShort(mutagenLands(z,z.yr.mutagen))}로 앉습니다.`:''
     ]),
-    sec('한 가지','지금 할 수 있는 것',[
-      `${seg}의 해, ${me.n}(${me.el}) 일간에 ${s.strength.label} — ${s.strength.label==='신강'?'혼자 다 하지 말고 나눠 맡기는 것, 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':s.strength.label==='신약'?'잘 맞는 사람과 루틴을 곁에 두는 것, 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':'생활의 리듬을 지키는 것, 그것이 이 사주의 운을 지키는 가장 확실한 방법입니다.'}`
+    sec('그래서 지금 할 일','세 가지',[
+      GOD_ACT[seg]||'',
+      jae===0?'돈이 저절로 모이지 않는 사주이니, 들어오는 돈의 일정 비율을 자동으로 떼어 두는 장치를 하나 만드세요.':'들어오는 돈과 나가는 돈을 월 단위로 한 번만 맞춰 보세요. 숫자가 보이면 결정이 빨라집니다.',
+      s.strength.label==='신약'?'혼자 감당하지 말고 잘 맞는 사람·루틴을 곁에 두세요. 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':s.strength.label==='신강'?'혼자 다 하지 말고 나눠 맡기세요. 그것이 이 사주의 운을 여는 가장 빠른 길입니다.':'생활의 리듬을 지키세요. 그것이 이 사주의 운을 지키는 가장 확실한 방법입니다.'
     ])
   ];
   return {chips,line,head,who,work:work.filter(x=>x.p.length||x.l.length),love,now};
@@ -1195,88 +1454,22 @@ function crossCheck(a,s,z,tr,p){
   const starEl=mingStars.length?(STAR_EL[mingStars[0]]||''):'';
   const order=OD.EL_ORDER.slice().sort((x,y)=>s.elW[y]-s.elW[x]);
   const many=order[0],few=order[order.length-1];
-  const at=astroTop(a), atDay=EL2DAY[at];
-  /* 대조표: 각 체계의 '같은 질문'에 대한 답을 나란히 놓고 맞는지 본다 */
+  const at=astroTop(a),atDay=EL2DAY[at];
   const pairs=[
     {n:'태양–일간',ok:EL2DAY[sun.sign.el]===me.el,who:`점성술 태양 ${sun.sign.el} / 사주 일간 ${me.el}`},
     {n:'달–일간',ok:EL2DAY[moon.sign.el]===me.el,who:`점성술 달 ${moon.sign.el} / 사주 일간 ${me.el}`},
-    {n:'주요 원소–주요 오행',ok:atDay===many,who:`점성술 ${at} 우세 / 사주 ${many} 과다`}
+    {n:'주요 원소–주요 오행',ok:atDay===many,who:`점성술 ${at} 우세 / 사주 ${many} 과다`},
+    {n:'상승–달',ok:EL2DAY[asc.sign.el]===EL2DAY[moon.sign.el],who:`점성술 상승 ${asc.sign.el} / 달 ${moon.sign.el}`}
   ];
-  if(starEl)pairs.push({n:'명궁–일간',ok:starEl===me.el,who:`자미두수 명궁 ${mingKey}(${starEl}) / 사주 일간 ${me.el}`});
+  if(starEl)pairs.push({n:'명궁 주성–일간',ok:starEl===me.el,who:`자미두수 명궁 ${mingKey}(${starEl}) / 사주 일간 ${me.el}`});
   const okList=pairs.filter(x=>x.ok),diffList=pairs.filter(x=>!x.ok);
   const out=[];
-  out.push(sec('한 줄 결론','네 체계를 겹친 결과',[
-    `같은 질문("이 사람은 어떤 결인가")에 네 체계가 이렇게 답했습니다 — ${pairs.map(x=>`${x.n}: ${x.ok?'일치':'불일치'}(${x.who})`).join(', ')}.`,
+  out.push(sec('대조표 — 같은 질문에 네 체계가 답한 값','일치 / 불일치',[
+    `"이 사람은 어떤 결인가"라는 같은 질문에 네 체계가 이렇게 답했습니다. ${pairs.length}개 중 ${okList.length}개가 같은 계열을 가리킵니다.`,
     okList.length>=2
-      ?`${pairs.length}개 중 ${okList.length}개(${okList.map(x=>x.n).join(', ')})가 같은 계열을 가리킵니다. 겹치는 지점은 이 사람의 확실한 기질로 봐도 됩니다 — 상황이 바뀌어도 되돌아오는 결입니다.`
-      :`${pairs.length}개 중 ${okList.length}개만 같은 계열입니다. 이는 어느 체계가 틀렸다는 뜻이 아니라, 기질이 여러 층으로 나뉘어 있다는 뜻입니다 — 겉으로 쓰는 층, 혼자 있을 때의 층, 일할 때의 층이 서로 다릅니다. 그래서 이 사람은 "어떤 사람이냐"보다 "어떤 자리에 있느냐"로 설명하는 편이 정확합니다.`,
-    diffList.length?`어긋난 지점(${diffList.map(x=>x.n).join(', ')})은 아래 '어긋나는 지점'에서 읽는 법을 따로 적었습니다.`:'네 체계가 큰 틀에서 어긋나지 않습니다.'
-  ]));
-  /* 기질 */
-  out.push(sec('기질 — 어디서 만나는가','태양·달·상승 · 일간·오행 · 명궁',[
-    `점성술은 태양 ${sun.sign.n}(${sun.sign.el}), 달 ${moon.sign.n}(${moon.sign.el}), 상승 ${asc.sign.n}(${asc.sign.el})로 이 사람을 세 겹으로 읽습니다. 사주는 일간 ${me.n}(${me.el}) 하나를 중심으로 놓고, ${starEl?`자미두수는 명궁 ${mingKey}(${starEl})${J(starEl+')','을/를')} 성격의 중심으로 봅니다.`:`자미두수는 명궁이 공궁이라, 마주 보는 궁의 별로 성격의 중심을 읽습니다.`}`,
-    starEl
-      ?`명궁 ${mingStars.join('·')}의 오행은 ${starEl}입니다. ${starEl===me.el?`일간 ${me.el}과 같은 오행이라, 사주와 자미두수가 같은 힘을 가리킵니다 — 타고난 성향과 사람들 앞에서 쓰는 성격이 따로 놀지 않습니다.`:`일간은 ${me.el}, 명궁 주성은 ${starEl}이라 쓰는 힘의 종류가 다릅니다. ${STAR_SHORT[mingStars[0]]||''} 쪽은 사람들 앞에서 드러나고, ${me.el} 쪽은 혼자 결정할 때 나옵니다.`}`
-      :`명궁에 주성이 없어(공궁) 자미두수는 마주 보는 궁의 별로 성격을 읽습니다. 이 경우 성격보다 '어느 자리에 놓이느냐'가 사람을 더 크게 바꿉니다.`,
-    `${EL2DAY[sun.sign.el]===me.el?`태양의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 일간의 ${me.el}${J(me.el,'이/가')} 같은 계열이라, 바깥으로 보이는 방식과 실제 힘의 자리가 일치합니다.`: `태양의 ${sun.sign.el}${J(sun.sign.el,'과/와')} 일간의 ${me.el}${J(me.el,'이/가')} 달라, 바깥으로 보이는 방식과 실제 힘의 자리가 다릅니다. 처음 만난 사람이 보는 인상보다, 일을 맡겼을 때 드러나는 결이 진짜에 가깝습니다.`} 달의 ${moon.sign.el}${J(moon.sign.el,'은/는')} 감정의 결을 정하고, 상승궁 ${asc.sign.n}${J(asc.sign.n,'은/는')} 첫인상을 정합니다 — 이 셋이 모두 다르면 "사람마다 나를 다르게 기억하는" 일이 자연스럽게 생깁니다.`
-  ]));
-  /* 마음의 회복 */
-  const bock=z?gong(z,'복덕'):null, jil=z?gong(z,'질액'):null;
-  out.push(sec('마음이 회복되는 자리','달의 하우스 · 부족한 오행 · 복덕궁',[
-    `점성술 — 달이 ${moon.house}하우스(${OD.HOUSES[moon.house-1].k})에 있어 ${OD.HOUSES[moon.house-1].d} 쪽에서 마음이 풀립니다. 이 영역이 비면 다른 곳이 아무리 좋아도 피로가 풀리지 않습니다.`,
-    `사주 — 오행에서 ${few}${J(few,'이/가')} ${s.elW[few].toFixed(1)}로 가장 적습니다. ${EL_LO_S[few]||''} 부족한 기운은 생활 습관으로 채우는 쪽이 효과가 빠릅니다 — ${few==='수'?'물을 가까이하고 잠을 충분히, 혼자 생각을 정리하는 시간':few==='목'?'새로 배우는 일을 작게라도 계속, 아침에 몸을 늘리는 습관':few==='화'?'사람과 만나 말하고 표현하는 자리, 햇빛을 보는 시간':few==='토'?'정해진 시간의 식사와 수면, 집 안을 정리하는 일':few==='금'?'끝낼 것을 끝내는 결단, 서류와 물건을 정리하는 습관':''}이 그 자리를 채웁니다.`,
-    bock?(bock.major.length?`자미두수 — 복덕궁 ${bock.stem}${OR.ziwei.BR_NAME[bock.branch]} ${palaceStars(bock)}. 마음의 여유와 즐거움을 보는 자리에 ${bock.major.map(x=>x.name).join('·')}의 결이 앉아 있어, ${moon.house===bock.branch?'달의 자리와 겹쳐':'달의 자리와 별개로'} 회복의 방식이 또 하나 있습니다.`:`자미두수 — 복덕궁 ${bock.stem}${OR.ziwei.BR_NAME[bock.branch]}가 공궁입니다. 마음의 여유를 별이 정해 주지 않으니, 쉬는 방식도 스스로 정해 두어야 합니다 — 정해 두지 않으면 쉬어도 개운하지 않습니다.`):'',
-    `겹친 결론 — ${moon.sign.el==='물'||few==='수'?'혼자 비우는 시간이 회복의 핵심입니다. 사람을 만나는 날 뒤에는 반드시 혼자 있는 시간을 붙여 두세요.':moon.sign.el==='불'||few==='화'?'몸을 움직이는 쪽이 회복입니다. 앉아서 쉬는 것보다 걷거나 뛰는 쪽이 마음을 비웁니다.':moon.sign.el==='흙'||few==='토'?'생활의 순서를 되돌리는 것이 회복입니다. 잠·식사·청소처럼 몸에 붙은 루틴이 마음을 붙잡아 줍니다.':'머릿속을 비우는 시간이 회복입니다. 누군가와 이야기하거나 글로 쏟아내면 정리가 됩니다.'}`
-  ]));
-  /* 일 */
-  const h10=a.planets.filter(x=>x.house===10);
-  const gwanrok=z?gong(z,'관록'):null;
-  const gc=godCounts(s);
-  const sik=groupCount(gc,['식신','상관']),gwan=groupCount(gc,['정관','편관']),jae=groupCount(gc,['정재','편재']);
-  const g10=h10.map(x=>PLANET_BUCKET[x.id]).filter(Boolean);
-  out.push(sec('일과 자리 — 세 체계의 증거','10하우스 · 식상·관성 · 관록궁',[
-    `점성술 — 10하우스 ${h10.length?namesOf(h10)+`(${h10.map(x=>PLANET_MEET[x.id]).join('·')})`:'비어 있음'}, MC ${a.mcSign.sign.n}. ${h10.length?'사회적 자리에서 '+h10.map(x=>PLANET_MEET[x.id]).join('·')+J(h10.map(x=>PLANET_MEET[x.id]).join('·'),'이/가')+' 드러납니다.':'직함보다 결과물로 자리를 만드는 쪽입니다.'}`,
-    `사주 — 식상 ${sik}, 관성 ${gwan}, 재성 ${jae}. ${sik>=2&&gwan>=1?'재능을 드러내는 문과 책임의 자리가 함께 열려 있습니다.':sik>=2?'재능은 넓은데 책임의 자리가 좁아, 스스로 자리를 만들어야 재능이 값을 받습니다.':gwan>=1?'책임과 자리가 먼저 오고 표현은 뒤따르는 구조입니다.':'재능도 책임도 크지 않아, 한 우물에서 오래 쌓는 방식이 맞습니다.'}`,
-    gwanrok?`자미두수 — 관록궁 ${gwanrok.stem}${OR.ziwei.BR_NAME[gwanrok.branch]} ${palaceStars(gwanrok)}${gwanrok.major.length?' — '+gwanrok.major.map(x=>STAR_SHORT[x.name]||x.name).join(', '):' — 공궁'}.`:'',
-    g10.length&&sik>=2?`세 체계가 같은 곳을 가리킵니다 — 일이 사람 앞에 보이고(10하우스), 재능을 꺼내는 문(식상 ${sik})도 열려 있습니다. 만든 것을 드러내 놓고 평가받는 자리에서 성과가 남습니다.`:
-    g10.length?`점성술은 일이 보이는 자리라고 하고, 사주는 재능을 꺼내는 문(식상 ${sik})이 좁다고 합니다. 일은 보이는데 실력을 증명할 말·기록이 부족한 구조이니, 결과를 문서와 말로 남기는 습관이 관건입니다.`:
-    sik>=2?`점성술의 사회적 자리(10하우스)는 비었는데 사주의 재능 문(식상 ${sik})은 넓습니다. 조직의 직함보다 결과물로 자리를 만드는 방식이 어울립니다.`:
-    `세 체계 모두 일의 자리가 크게 드러나지 않습니다. 넓게 벌이기보다 한 우물에서 오래 쌓는 쪽이 이 사람의 방식입니다.`
-  ]));
-  /* 돈 */
-  const h2=a.planets.filter(x=>x.house===2);
-  const jaebaek=z?gong(z,'재백'):null;
-  out.push(sec('돈 — 들어오는 문과 지키는 자리','2하우스 · 재성 · 재백궁',[
-    `점성술 — 2하우스 ${h2.length?namesOf(h2)+`(${h2.map(x=>PLANET_MEET[x.id]).join('·')})`:'비어 있음'}. ${h2.length?'돈은 '+PLANET_MEET[h2[0].id]+' 쪽에서 움직입니다.':'돈의 방식이 정해져 있지 않아 상황에 따라 만들어집니다.'}`,
-    `사주 — 재성 ${jae}개. ${jae>=3?'버는 문이 넓습니다. 다만 관리가 약하면 들어온 만큼 나갑니다.':jae?'버는 문은 열려 있지만 크지 않습니다.':'재성이 없어 돈이 저절로 모이지 않습니다.'}`,
-    jaebaek?`자미두수 — 재백궁 ${jaebaek.stem}${OR.ziwei.BR_NAME[jaebaek.branch]} ${palaceStars(jaebaek)}.`:'',
-    `${h2.length&&jae>=2?'점성술의 2하우스와 사주의 재성이 함께 열려 있습니다 — 버는 힘과 지키는 자리가 같이 있으니, 나가는 쪽만 관리하면 남습니다.':h2.length?'점성술은 돈의 자리가 열려 있는데 사주 재성은 크지 않습니다. 버는 기회는 오지만 반복되지 않으니, 들어올 때 정해진 비율을 먼저 떼어 두는 규칙이 필요합니다.':'두 체계 모두 돈이 저절로 모이는 구조가 아닙니다. 목표 금액을 숫자로 정하고 그 숫자에 맞춰 움직이는 방식이 이 사람에게 가장 잘 맞습니다.'}`
-  ]));
-  /* 관계 */
-  const h7=a.planets.filter(x=>x.house===7);
-  const buch=z?gong(z,'부처'):null;
-  const partnerGod=p.gender==='male'?jae:gwan;
-  out.push(sec('관계 — 겹치는 신호','7하우스 · 금성·일지 · 부처궁',[
-    `점성술 — 7하우스 ${h7.length?namesOf(h7):'비어 있음'}, 금성 ${a.planets[3].sign.n} ${a.planets[3].house}하우스. ${h7.length?'관계마다 '+PLANET_MEET[h7[0].id]+J(PLANET_MEET[h7[0].id],'이/가')+' 따라붙습니다.':'상대에 맞춰 관계의 방식을 만듭니다.'}`,
-    `사주 — 배우자 자리(일지)는 ${mb.n}(${mb.el}), ${p.gender==='male'?'재성':'관성'} ${partnerGod}개. ${partnerGod?'인연의 문이 열려 있습니다.':'인연의 문이 좁아 내가 먼저 손을 내밀어야 열립니다.'}`,
-    buch?`자미두수 — 부처궁 ${buch.stem}${OR.ziwei.BR_NAME[buch.branch]} ${palaceStars(buch)}${buch.major.length?' — '+buch.major.map(x=>STAR_SHORT[x.name]||x.name).join(', '):''}.`:'',
-    `${EL2DAY[moon.sign.el]==='물'?'감정이 먼저 스며드는 쪽이라 상대가 편하게 느낍니다. 대신 경계가 흐려져 상대의 기분까지 떠안기 쉬우니, "여기까지"를 말로 정해 두는 것이 관계를 오래 지킵니다.':EL2DAY[moon.sign.el]==='공기'?'말과 생각으로 가까워지는 쪽이라 대화가 통해야 마음이 열립니다. 사람을 고르는 기준이 대화의 온도인 이유가 여기 있습니다.':EL2DAY[moon.sign.el]==='불'?'먼저 다가가 분위기를 여는 쪽이라 관계가 빠르게 시작됩니다. 대신 상대가 따라올 시간을 조금 두면 오래 갑니다.':'행동으로 신뢰를 쌓는 쪽이라 말보다 시간이 걸리지만, 한 번 열면 오래 갑니다.'}`
-  ]));
-  /* 시간 */
-  const cur=curDaeun(s);
-  const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
-  const seg=OR.saju.tenGod(s.dp.stem,s.seun.stem);
-  const dk=cur?GOD_BUCKET[OR.saju.tenGod(s.dp.stem,cur.stem)]:'';
-  const zk=z&&z.dec?(PALACE_BUCKET[z.dec.palace]||''):'';
-  const outer=(tr?tr.list.filter(t=>['jupiter','saturn','uranus','neptune','pluto'].indexOf(t.t.id)>=0):[]);
-  const ob=outer.length?PLANET_BUCKET[outer[0].t.id]:'';
-  out.push(sec('지금의 시간표 — 세 체계의 시계','대운 · 대한 · 트랜짓',[
-    cur?`사주 — ${cur.age}세부터 ${OD.STEMS[cur.stem].n}${OD.BRANCHES[cur.branch].n} 대운, ${OR.saju.tenGod(s.dp.stem,cur.stem)}의 10년. ${GOD_LINE[OR.saju.tenGod(s.dp.stem,cur.stem)]||''}`:'',
-    z&&z.dec?`자미두수 — ${z.dec.range[0]}~${z.dec.range[1]}세 ${z.dec.palace}궁 대한(사화 ${z.dec.mutagen.join('·')}). ${GONG_MEAN[z.dec.palace]?GONG_MEAN[z.dec.palace]+'이(가) 이 10년의 중심입니다.':''}`:'',
-    outer.length?`점성술 — 지금 ${outer.slice(0,3).map(t=>`${t.t.name} ${t.type.n} 출생 ${t.n.name}(${fmtDeg(t.orb)})`).join(', ')}. ${TRANSIT_FEEL[outer[0].t.id]||''} 시기입니다.`:'점성술 — 지금 2.5° 안에 들어오는 바깥 행성의 트랜짓이 없습니다. 하늘이 조용해, 큰 변화보다 해 오던 일을 정리하기에 좋습니다.',
-    dk||zk||ob?`세 시계를 겹치면 — ${[dk&&`사주 대운은 ${BUCKET_KO[dk]}`,zk&&`자미두수 대한은 ${BUCKET_KO[zk]}`,ob&&`트랜짓은 ${BUCKET_KO[ob]}`].filter(Boolean).join(', ')}. ${dk&&zk&&dk===zk?'사주와 자미두수가 같은 주제를 가리키니 이 10년의 방향은 분명합니다.':dk&&zk?'사주와 자미두수가 서로 다른 주제를 말하니, 한쪽이 막힐 때 다른 쪽에서 성과를 만들면 됩니다.':'한 체계만 또렷하니 그 주제를 기준으로 10년을 잡으면 됩니다.'}`:''
-  ]));
-  /* 어긋남 */
+      ? `겹치는 ${okList.length}개(${okList.map(x=>x.n).join(', ')})는 이 사람의 확실한 기질로 봐도 됩니다 — 상황이 바뀌어도 되돌아오는 결입니다.`
+      : `일치가 적은 것은 어느 체계가 틀렸다는 뜻이 아니라, 기질이 여러 층으로 나뉘어 있다는 뜻입니다 — 겉으로 쓰는 층, 혼자 있을 때의 층, 일할 때의 층이 서로 다릅니다. 그래서 이 사람은 "어떤 사람이냐"보다 "어떤 자리에 있느냐"로 설명하는 편이 정확합니다.`
+  ],pairs.map(x=>`${x.n} · ${x.ok?'일치':'불일치'} — ${x.who}`)));
   const diffs=[];
   if(EL2DAY[sun.sign.el]!==me.el)diffs.push(`태양은 ${sun.sign.el}, 일간은 ${me.el} — 겉으로 드러나는 방식과 실제 힘의 자리가 다릅니다. 처음 보이는 인상보다, 일을 맡겼을 때 드러나는 결을 진짜로 보세요.`);
   if(EL2DAY[moon.sign.el]!==me.el)diffs.push(`달은 ${moon.sign.el}, 일간은 ${me.el} — 마음이 원하는 것과 몸이 해야 한다고 아는 것이 다릅니다. 기분이 나쁠 때 곧바로 결정하지 마세요.`);
@@ -1286,24 +1479,19 @@ function crossCheck(a,s,z,tr,p){
   if(EL2DAY[asc.sign.el]!==EL2DAY[moon.sign.el])diffs.push(`상승궁은 ${asc.sign.el}, 달은 ${moon.sign.el} — 첫인상의 온도와 혼자 있을 때의 온도가 다릅니다. 낯선 자리에서 긴장하는 사람일수록 이 간극이 큽니다.`);
   if(!diffs.length)diffs.push('큰 어긋남이 없습니다. 네 체계가 같은 방향을 가리키니, 지금의 판단을 크게 의심하지 않아도 됩니다.');
   out.push(sec('어긋나는 지점과 읽는 법','값이 서로 다른 곳',[],diffs));
-  /* 타로 */
   const picks=tarotPicks();
   if(picks.length){
     const spNames=['원 카드','과거·현재·미래','갈림길','관계','꿈 해석'];
     const T=window.Oracle.state.tarot;
     out.push(sec('타로가 가리키는 곳','뽑은 카드와 계산의 대조',picks.map((x,k)=>{
-      const c=OD.TAROT[x.i];
-      const el=OD.SUITS[c.s].el;
+      const c=OD.TAROT[x.i];const el=OD.SUITS[c.s].el;
       return `${spNames[T.sp]||'배열'} ${k+1}번 자리 — ${c.n}${x.rev?'(역방향)':''}: ${c.k.join('·')}. ${el}${J(el,'이/가')} 지금의 ${many}·${at} 흐름과 ${el===many?'같은 계열이라 그 주제가 지금 실제로 눌리고 있습니다.':'다른 계열이라 지금의 기운과 다른 각도에서 들어옵니다 — 카드가 말하는 것이 지금 하늘의 주제와 어떻게 다른지 비교해 보세요.'}`;
-    }).concat([`타로는 같은 질문에 "지금의 장면"으로 답합니다. 계산이 기질을 말한다면, 카드는 그 기질이 오늘 어디에 걸려 있는지를 말합니다 — 그래서 뽑은 카드와 교차 검증을 함께 읽을 때 가장 구체적인 조언이 나옵니다.`])));
+    }).concat([`타로는 같은 질문에 "지금의 장면"으로 답합니다. 계산이 기질을 말한다면, 카드는 그 기질이 오늘 어디에 걸려 있는지를 말합니다.`])));
   }else{
-    out.push(sec('타로를 더하면','카드를 뽑으면 이 자리에 연결됩니다','',[
-      '지금은 카드를 뽑지 않아 교차 검증이 세 체계(점성술·사주·자미두수)로만 서 있습니다. 타로 탭에서 카드를 한 장이라도 뽑으면, 그 카드의 상징이 위의 어느 주제와 맞물리는지 이 자리에서 바로 대조해 드립니다.'
+    out.push(sec('타로를 더하면','카드를 뽑으면 이 자리에 연결됩니다',[
+      '지금은 카드를 뽑지 않아 교차 검증이 세 체계(점성술·사주·자미두수)로만 서 있습니다. 타로 탭에서 카드를 한 장이라도 뽑으면, 그 카드가 위의 어느 주제와 맞물리는지 이 자리에서 바로 대조해 드립니다.'
     ]));
   }
-  out.push(sec('그래서 오늘','결론을 행동으로',[
-    `${okList.length>=2?`겹치는 결은 "${okList.map(x=>x.n).join('·')}"입니다.`:''} 지금 가장 확실한 것은 ${me.n}(${me.el}) 일간의 ${s.strength.label} 구조 — ${s.strength.label==='신강'?'혼자 감당하지 말고 나눠 맡기는 것':s.strength.label==='신약'?'잘 맞는 사람과 루틴을 먼저 챙기는 것':'생활의 리듬을 지키는 것'}입니다. ${cur?`${OR.saju.tenGod(s.dp.stem,cur.stem)}의 대운이 ${BUCKET_KO[dk]||'지금'} 쪽을 밀고 있으니, 이번 주에는 그 주제로 작은 결정을 하나 내려 보세요.`:'이번 주에는 미뤄 둔 결정을 하나 정리해 보세요.'}`
-  ]));
   return out;
 }
 
@@ -1363,7 +1551,7 @@ function today(a,s,z,tr,p){
       ?`태어난 날의 달과 같은 별자리(${moon.sign.n})를 지나는 날입니다. 익숙한 감정의 패턴이 그대로 반복되니, 잘 흘러가던 방식이 오늘도 잘 맞습니다.`
       :`태어난 날의 달은 ${natalMoon.sign.n}이었습니다. 오늘 달은 ${moon.sign.n}이라 평소와 감정의 결이 다릅니다 — ${moon.sign.gift} 쪽이 평소보다 더 세게 반응하고, 익숙한 감정 패턴이 오늘만큼은 낯설게 느껴질 수 있습니다.`,
     `오늘 태양은 ${tsun.n} ${fmtDeg(cur.sun.deg)} — 하루의 큰 방향은 ${tsun.key} 쪽입니다. 달이 ${moon.sign.el}의 결로 감정을 흔들고, 태양은 ${tsun.n}에서 방향을 잡으니, ${moon.sign.el===tsun.el?'두 힘이 같은 계열이라 감정과 판단이 따로 놀지 않는 하루입니다.':'감정의 결'+J(moon.sign.el,'과/와')+' 판단의 결이 달라, 마음이 먼저 움직여도 결정은 한 박자 뒤에 하는 편이 좋습니다.'}`,
-    `달이 ${moon.sign.n}(${moon.sign.mode})을 지나니 ${MODE_PACE[moon.sign.mode]||''}`
+    `달이 ${moon.sign.n}${J(moon.sign.n,'을/를')} 지나니 ${MODE_PACE[moon.sign.mode]||''}`
   ]));
   /* 달이 출생 행성과 가장 정확히 만나는 시각 (오브 1.2도 이내) */
   const hits=[];
@@ -1392,7 +1580,7 @@ function today(a,s,z,tr,p){
     ?`${c.h}시 무렵 달이 ${c.from.sign.n}에서 ${c.to.sign.n}로 옮겨갑니다. ${c.to.sign.gift} 쪽으로 기분의 결이 바뀌니, 성질이 다른 감정이 올라오는 것을 탓하지 마세요.`
     :`${c.h}시 무렵 달이 ${c.to.house}하우스로 들어갑니다 — ${OD.HOUSES[c.to.house-1].d} 쪽이 마음에 걸리기 시작하는 시간입니다.`))));
   out.push(sec('감정의 방아쇠 — 달이 만나는 각도','출생 차트와의 접점',[],(mtr.length?mtr.map(t=>
-    `오늘 달 ${t.type.n} 출생 ${t.n.name}(${fmtDeg(t.orb)}) — ${PLANET_MEET[t.n.id]}${J(PLANET_MEET[t.n.id],'이/가')} 오늘의 방아쇠입니다. ${ASPECT_SHORT[t.type.id]||''} ${ASPECT_BODY[t.type.id]?ASPECT_BODY[t.type.id].split('. ')[0]+'.':''}`
+    `오늘 달 ${t.type.n} 출생 ${t.n.name}(${fmtDeg(t.orb)}) — ${PLANET_MEET[t.n.id]}${J(PLANET_MEET[t.n.id],'이/가')} 오늘의 방아쇠입니다. ${ASPECT_BODY[t.type.id]?ASPECT_BODY[t.type.id].split('. ')[0]+'.':ASPECT_SHORT[t.type.id]||''}`
   ):['오늘 달이 출생 행성과 2.5도 안에서 정확히 만나는 각도가 없습니다. 감정이 크게 튀기보다 평소의 결대로 흘러가는 하루입니다.','하루 중 기분이 흔들린다면 달의 각도보다 잠·식사·일정의 영향일 가능성이 큽니다. 컨디션을 먼저 챙기세요.'])));
   out.push(sec('일진 — 사주로 보는 오늘',`${OD.STEMS[il.stem].n}${OD.BRANCHES[il.branch].n}일 · ${igod}`, [
     `오늘 일진은 ${OD.STEMS[il.stem].n}${OD.BRANCHES[il.branch].n}일, 일간 ${OD.STEMS[s.dp.stem].n} 기준으로 ${igod}의 자리입니다. ${GOD_LINE[igod]||''}`,
@@ -1441,6 +1629,8 @@ OR.report.ziweiDeep=ziweiDeep;
 OR.report.summary=summary;
 OR.report.crossCheck=crossCheck;
 OR.report.today=today;
+OR.report.sajuYear=sajuYear;
+OR.report.sajuToday=sajuToday;
 })();
 /* ===== 마음쉼터 종합관 · 화면 ===== */
 (function(){
@@ -1625,7 +1815,10 @@ function renderSaju(){
   const nowAge=new Date().getFullYear()-state.p.y+1;
   $('#orDaeun').innerHTML=s.daeun.map(d=>`<div class="dc${nowAge>=d.age&&nowAge<d.age+10?' now':''}"><div class="age">${d.age}세</div><div class="ch">${OD.STEMS[d.stem].n}${OD.BRANCHES[d.branch].n}</div><div class="age">${d.from}</div></div>`).join('');
   const se=OD.STEMS[s.seun.stem],sb=OD.BRANCHES[s.seun.branch];
-  $('#orSeun').innerHTML=`<p style="margin:0 0 4px">올해 ${s.seunYear}년 <b>${se.n}${sb.n}</b>년 · ${OR.saju.tenGod(s.dp.stem,s.seun.stem)}</p><p style="margin:0">오늘 일진 <b>${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}</b>일</p>`;
+  /* 올해·오늘은 한 문장이 아니라 원국·이번 달과의 관계까지 붙여 길게 푼다 */
+  const yrSec=(OR.report.sajuYear?OR.report.sajuYear(s):[]).concat(OR.report.sajuToday?OR.report.sajuToday(s):[]);
+  $('#orSeun').innerHTML=yrSec.length?deep(yrSec)
+    :`<p style="margin:0 0 4px">올해 ${s.seunYear}년 <b>${se.n}${sb.n}</b>년 · ${OR.saju.tenGod(s.dp.stem,s.seun.stem)}</p><p style="margin:0">오늘 일진 <b>${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}</b>일</p>`;
   $('#orSajuText').innerHTML=rows(OR.report.saju(s));
   $('#orSajuDeep').innerHTML=deep(OR.report.sajuDeep(s));
 }
@@ -1818,6 +2011,7 @@ function fillSettings(){
   $('#orTime').disabled=!!p.unknown;
   $('#orNoTime').textContent=p.unknown?'시간 모름 ✓':'시간 모름';
   $('#orNoTime').classList.toggle('gold',!!p.unknown);
+  $('#orNoTime').setAttribute('aria-pressed',p.unknown?'true':'false');
   $('#orGender').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.g===p.gender));
   $('#orCity').textContent=p.manual?'':p.city.n;
   $('#orCityNow').textContent=p.manual?'':'';
@@ -1844,6 +2038,16 @@ function fillSettings(){
   dateNote();
 }
 /* 입력한 생년월일·시간을 글자로 한 번 더 보여준다 (iOS 날짜·시간 입력이 작게 보일 때 대조용) */
+/* '시간 모름' 상태를 화면·입력칸에 함께 반영한다. unknown=true 일 때만 시간 입력을 잠근다. */
+function setNoTime(on){
+  const b=$('#orNoTime');if(!b)return;
+  b.classList.toggle('gold',!!on);
+  b.textContent=on?'시간 모름 ✓':'시간 모름';
+  b.setAttribute('aria-pressed',on?'true':'false');
+  const t=$('#orTime');
+  if(t)t.disabled=!!on;
+  dateNote();
+}
 function dateNote(){
   const el=$('#orDateNote');if(!el)return;
   const dv=$('#orDate').value;
@@ -1945,11 +2149,15 @@ function bind(){
   $('#orTime').addEventListener('input',dateNote);
   $('#orTime').addEventListener('change',dateNote);
   $('#orNoTime').addEventListener('click',()=>{
-    const on=$('#orNoTime').classList.contains('gold');
-    const next=!on;
-    $('#orNoTime').classList.toggle('gold',next);$('#orTime').disabled=!next;
-    $('#orNoTime').textContent=next?'시간 모름 ✓':'시간 모름';
-    dateNote();
+    const next=!$('#orNoTime').classList.contains('gold');
+    setNoTime(next);
+  });
+  /* 날짜·시간 칸은 입력 자체가 내용 높이만 차지하므로, 테두리 상자(.dwrap)를 눌러도 입력이 열리게 한다 */
+  document.querySelectorAll('#shLuna .dwrap').forEach(w=>{
+    w.addEventListener('click',e=>{
+      const i=w.querySelector('input');if(!i||i.disabled||e.target===i)return;
+      try{if(i.showPicker)i.showPicker();else i.focus();}catch(_){try{i.focus();}catch(__){}}
+    });
   });
   $('#orGender').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#orGender').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
   $('#orHouse').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
