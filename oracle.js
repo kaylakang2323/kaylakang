@@ -1639,7 +1639,7 @@ const OR=window.OR,OD=window.OD;
 const $=s=>document.querySelector(s);
 const esc=OR.util.esc;
 const fmtDeg=OR.report.fmtDeg;
-const state={tab:'all',p:null,inst:null,astro:null,saju:null,ziwei:null,tr:null,
+const state={tab:'all',p:null,inst:null,gate:true,astro:null,saju:null,ziwei:null,tr:null,
   tarot:{sp:1,picks:[],deck:[]},busy:false,tabInit:{}};
 
 /* ---------- 프로필 ---------- */
@@ -1656,27 +1656,78 @@ function compute(){
   renderAll();
 }
 
+/* ---------- 프로필 선택 게이트 ----------
+   상담실을 열면 저장된 생년월일로 바로 풀지 않고, 먼저 상담할 사람을 고르게 한다.
+   고르기 전에는 종합·점성술·사주·자미두수를 계산해 보여 주지 않고, 타로와 설정만 연다. */
+function gateOpen(){return !!state.gate;}
+function showPick(){state.gate=true;paintPanels();renderPick();}
+/* 지금 탭에 맞춰 패널·대화바를 켜고 끈다. 설정 탭에서는 하단 대화 입력바를 숨긴다. */
+function paintPanels(){
+  const t=state.tab,gate=!!state.gate;
+  TABS.forEach(k=>{
+    const el=$('#p'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(el)el.classList.toggle('on',k===t&&!(gate&&k==='all'));
+  });
+  const pick=$('#pPick');
+  if(pick)pick.classList.toggle('on',gate&&t==='all');
+  const sh=$('#shLuna');
+  if(sh)sh.classList.toggle('setmode',t==='set');
+  /* 프로필을 고르기 전에는 입력칸이 무엇을 적을 곳인지 바로 알려 준다 */
+  const inp=$('#orIn');
+  if(inp)inp.setAttribute('data-placeholder',gate&&t==='all'?'생년월일을 적어 주세요 (예: 1989.1.23 오후 7시 20분, 여)':'루나에게 물어보세요');
+}
+function renderPick(){
+  const box=$('#orPickList');if(!box)return;
+  const list=OR.profile.loadProfiles();
+  const act=OR.profile.activeProfile();
+  box.innerHTML=list.map(x=>`<button class="pcard${x.id===act.id?' recent':''}" type="button" data-pick="${x.id}">
+      <span class="pav" aria-hidden="true">${esc((x.name||'?').trim().slice(0,1)||'?')}</span>
+      <span class="pnm">${esc(x.name||'이름 없음')}</span>
+      <span class="pdt">${profDate(x)}</span>
+      <span class="pge">${profTime(x)}</span>
+    </button>`).join('')
+    +(list.length<(OR.profile.MAX_PROFILES||3)?`<button class="pcard add" type="button" id="orPickAdd"><span class="plus" aria-hidden="true">+</span><span class="pnm">프로필 추가</span><span class="pdt">${list.length}/${OR.profile.MAX_PROFILES||3}</span></button>`:'');
+  box.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.pick)));
+  /* 카드 자리의 '+'도 설정의 '+ 프로필 추가'와 같은 일을 한다: 설정 탭으로 가서 새 카드를 만들고 폼까지 내려 준다 */
+  const add=$('#orPickAdd');
+  if(add)add.addEventListener('click',()=>{setTab('set');addProfile();});
+}
+/* 카드를 골랐을 때: 그 프로필로 네 체계를 계산해 종합 탭을 연다 */
+function choose(id,silent){
+  OR.profile.setActive(id);
+  state.gate=false;
+  state.p=OR.profile.activeProfile();
+  compute();
+  setTab('all');
+  if(!silent&&OR.chat&&OR.chat.picked)OR.chat.picked(state.p);
+}
+
 /* ---------- 탭 ---------- */
 /* 탭 순서: 종합이 맨 앞이고, 상담실을 처음 열면 종합 리포트가 먼저 보인다 */
 const TABS=['all','tarot','astro','saju','ziwei','set'];
 function setTab(t,scroll){
   if(TABS.indexOf(t)<0)t='all';
+  /* 프로필을 고르기 전에는 종합·점성술·사주·자미두수를 열지 않고 프로필 선택 화면으로 돌아간다 */
+  if(state.gate&&(t==='all'||t==='astro'||t==='saju'||t==='ziwei'))t='all';
   state.tab=t;
   document.querySelectorAll('#orTabs .ltab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
-  TABS.forEach(k=>{const el=$('#p'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle('on',k===t);});
+  paintPanels();
+  /* 설정 탭으로 옮기면 대화 입력칸에 남은 포커스를 풀어 키보드를 내린다 */
+  if(t==='set'){const i=$('#orIn');if(i&&document.activeElement===i)i.blur();}
   const b=$('#orBody');if(b&&scroll!==false)b.scrollTop=0;
   OR.LS.set(OR.KEYS.lastTab,t);
   /* 탭을 열 때마다 지금 프로필로 다시 그린다 (설정 저장 뒤 옛 화면이 남지 않게) */
   renderTab(t);
 }
 function renderTab(t){
+  if(t==='set'){fillSettings();return;}
+  if(t==='tarot'){renderTarot();return;}
+  if(state.gate){if(t==='all')renderPick();return;}
   if(!state.p)return;
-  if(t==='tarot')renderTarot();
-  else if(t==='astro')renderAstro();
+  if(t==='astro')renderAstro();
   else if(t==='saju')renderSaju();
   else if(t==='ziwei')renderZiwei();
   else if(t==='all')renderSummary();
-  else if(t==='set')fillSettings();
 }
 
 /* ---------- 공통 ---------- */
@@ -1998,6 +2049,20 @@ function addProfile(){
   const p=OR.profile.newProfile('프로필 '+(ps.length+1));
   ps.push(p);OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
   useProfile(p);fillSettings();
+  /* 새 카드를 만들었으니 바로 이름·생년월일 입력폼이 화면에 보이도록 스크롤한다 */
+  scrollToForm();
+}
+/* '+ 프로필 추가' 뒤에는 폼이 화면 밖에 있어 찾아 내려가야 했다. 폼이 렌더된 직후 입력 영역으로 부드럽게 내린다. */
+function scrollToForm(){
+  const body=$('#orBody'),name=$('#orName');
+  if(!body||!name)return;
+  const target=name.closest('.setrow')||name;
+  const go=()=>{
+    const b=body.getBoundingClientRect(),r=target.getBoundingClientRect();
+    const top=Math.max(0,body.scrollTop+(r.top-b.top)-12);
+    try{body.scrollTo({top,behavior:'smooth'});}catch(e){body.scrollTop=top;}
+  };
+  requestAnimationFrame(()=>{go();setTimeout(go,280);setTimeout(go,620);});
 }
 function fillSettings(){
   const p=state.p;
@@ -2102,6 +2167,7 @@ function saveProfile(){
   const ps=OR.profile.loadProfiles();const i=ps.findIndex(x=>x.id===p.id);
   if(i>=0)ps[i]=p;else ps.push(p);
   OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
+  state.gate=false;
   useProfile(p);fillSettings();
   OR.LS.set(OR.KEYS.lastTab,'set');
   /* 저장 확인: 화면 안내 + 루나 채팅 안내 */
@@ -2129,10 +2195,113 @@ function citySearch(q){
   }));
 }
 
+/* ---------- 채팅으로 받은 생년월일 → 프로필 ----------
+   "1989년 1월 23일 오후 7시 20분, 여자, 이름은 케일라" 같은 문장에서 날짜·시간·성별·이름을
+   읽어 프로필을 만들고 저장한 뒤 그 사람으로 네 체계를 연다. 못 읽으면 어떻게 적으면 되는지 알려 준다. */
+const PERIOD={오전:'am',아침:'am',새벽:'am',오후:'pm',점심:'pm',저녁:'pm',밤:'pm',낮:'pm',정오:'noon',자정:'mid'};
+function parseDate(s){
+  let y=0,m=0,d=0,g;
+  g=s.match(/(1[89]\d{2}|20\d{2})\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})\s*일?/);
+  if(g){y=+g[1];m=+g[2];d=+g[3];}
+  else{
+    g=s.match(/(?:^|[^\d])(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?:[^\d]|$)/);
+    if(g){const yy=+g[1];y=yy>30?1900+yy:2000+yy;m=+g[2];d=+g[3];}
+    else{
+      const md=s.match(/(?:^|[^\d])(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      if(md){m=+md[1];d=+md[2];}
+      const ys=s.match(/(1[89]\d{2}|20\d{2}|\d{2})\s*년\s*(?:생|출생)?/);
+      if(ys){const v=+ys[1];y=v<100?(v>30?1900+v:2000+v):v;}
+    }
+  }
+  if(y>=1900&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=31){
+    const t=new Date(Date.UTC(y,m-1,d));
+    if(t.getUTCMonth()===m-1&&t.getUTCDate()===d)return {y,m,d};
+  }
+  return null;
+}
+function parseTime(s){
+  let g=s.match(/(오전|오후|아침|점심|저녁|밤|낮|새벽|자정|정오)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+  if(g){
+    let h=+g[2];const mm=g[3]?+g[3]:(/시\s*반/.test(s)?30:0),p=PERIOD[g[1]];
+    if(p==='noon')h=12;else if(p==='mid')h=0;
+    else if(p==='pm'&&h<12)h+=12;else if(p==='am'&&h===12)h=0;
+    if(h>=0&&h<=23&&mm<=59)return {hh:h,mm};
+  }
+  g=s.match(/(?:^|[^\d])(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분|\s*반)?/);
+  if(g){
+    const h=+g[1];let mm=g[2]?+g[2]:(/시\s*반/.test(s)?30:0);
+    if(h>=0&&h<=23&&mm<=59)return {hh:h,mm};
+  }
+  g=s.match(/(?:^|[^\d])(\d{1,2}):(\d{2})(?:[^\d]|$)/);
+  if(g){const h=+g[1],mm=+g[2];if(h<=23&&mm<=59)return {hh:h,mm};}
+  if(/(시간|시각|몇\s*시)[^,.\n]{0,10}(모름|모르|몰라|모릅|unknown|기억\s*안)/.test(s))return {unknown:true};
+  return null;
+}
+function parseGender(s){
+  if(/(여자|여성|여아|female)/i.test(s))return 'female';
+  if(/(남자|남성|남아|male)/i.test(s))return 'male';
+  const g=s.match(/(?:^|[\s,·\/])(여|남)(?=[\s,·\/]|$)/);
+  return g?(g[1]==='여'?'female':'male'):'';
+}
+const NAME_DENY=['여자','남자','여성','남성','생일','생년','상담','이름','프로필','사람','시간','모름'];
+function parseName(s){
+  let g=s.match(/이름(?:은|는|이|가)?\s*[:：]?\s*([가-힣A-Za-z][가-힣A-Za-z\s]{0,11})/);
+  let v=g?g[1].trim().replace(/\s*(입니다|이에요|예요|이요|이라고\s*해요|라고\s*해요|라고|임)$/,'').trim().replace(/(님|씨)$/,'').trim():'';
+  if(v&&NAME_DENY.indexOf(v)<0)return v;
+  g=s.match(/(?:저는|나는|전|난)\s*([가-힣]{2,5})(?=이에요|입니다|이라고|라고|예요|이요|임|[\s,]|$)/);
+  if(g&&NAME_DENY.indexOf(g[1])<0)return g[1];
+  g=s.match(/(?:^|[\s,])([가-힣]{2,4})(?:입니다|이에요|예요|이라고\s*해요|라고\s*해요|라고\s*해)/);
+  if(g&&NAME_DENY.indexOf(g[1])<0)return g[1];
+  return '';
+}
+function parseCity(s,fallback){
+  const list=(OD.CITIES||[]).slice().sort((a,b)=>b.n.length-a.n.length);
+  const hit=list.find(c=>s.indexOf(c.n)>=0);
+  return hit?{n:hit.n,lat:hit.lat,lon:hit.lon,tz:hit.tz}:fallback;
+}
+function gateRead(text){
+  const s=String(text||'').trim();
+  const dt=parseDate(s);
+  if(!dt){
+    return {ok:false,text:'생년월일을 찾지 못했어요. “1989년 1월 23일 오후 7시 20분, 여자”처럼 연도까지 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이름은 “이름은 케일라”처럼 덧붙이시면 됩니다.'};
+  }
+  const tm=parseTime(s);
+  const unknown=!tm||tm.unknown===true;
+  const hh=unknown?12:tm.hh,mm=unknown?0:tm.mm;
+  const g=parseGender(s);
+  const ps=OR.profile.loadProfiles();
+  const max=OR.profile.MAX_PROFILES||3;
+  const same=ps.find(x=>x.y===dt.y&&x.m===dt.m&&x.d===dt.d&&(unknown?!!x.unknown:(!x.unknown&&x.hh===hh&&x.mm===mm)));
+  if(same){
+    choose(same.id,true);
+    return {ok:true,text:`같은 생년월일의 카드가 이미 있어 그 프로필로 열었습니다 — ${same.name||'프로필'} · ${profDate(same)} ${profTime(same)}.`};
+  }
+  if(ps.length>=max){
+    return {ok:false,text:`프로필이 이미 ${max}명이라 새로 저장하지 못했어요. 설정 탭에서 쓰지 않는 카드를 ×로 지운 뒤 다시 알려 주시거나, 위 카드 중 하나를 눌러 주세요.`};
+  }
+  const act=OR.profile.activeProfile();
+  const ap=OR.profile.profilePoint(act);
+  const city=parseCity(s,{n:act.manual?'직접 입력':act.city.n,lat:ap.lat,lon:ap.lon,tz:ap.tz});
+  const name=parseName(s);
+  const p=OR.profile.newProfile(name||('프로필 '+(ps.length+1)));
+  Object.assign(p,{y:dt.y,m:dt.m,d:dt.d,hh,mm,unknown,gender:g||'female',
+    city:{n:city.n,lat:city.lat,lon:city.lon,tz:city.tz},manual:false,lat:city.lat,lon:city.lon,tz:city.tz});
+  ps.push(p);OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
+  choose(p.id,true);
+  const notes=[];
+  if(unknown)notes.push('출생 시간을 몰라 정오를 기준으로 계산했습니다. 설정에서 시간을 넣으면 상승궁·시주·하우스가 정확해집니다.');
+  if(!g)notes.push('성별을 따로 말하지 않으셔서 여성으로 두었습니다. 다르면 설정에서 바꿀 수 있어요.');
+  if(!name)notes.push('이름은 임시로 “'+p.name+'”으로 두었습니다. 설정에서 바꿀 수 있어요.');
+  return {ok:true,text:`프로필을 만들어 저장했어요 — ${p.name} · ${profDate(p)} ${profTime(p)} · ${city.n}. 이 생년월일로 종합·점성술·사주·자미두수 네 문을 열었습니다. 아래 종합 리포트부터 천천히 보시고, 궁금한 것은 이 창에 바로 물어보세요.`,notes};
+}
+
 /* ---------- 초기화 ---------- */
 function bind(){
   $('#orTabs').addEventListener('click',e=>{const b=e.target.closest('.ltab');if(b)setTab(b.dataset.tab);});
   $('#orProfBtn').addEventListener('click',()=>setTab('set'));
+  /* 프로필 선택 화면의 두 가지 길: 설정에서 직접 추가 / 저장된 카드 다시 읽기 */
+  const pickSet=$('#orPickSet');if(pickSet)pickSet.addEventListener('click',()=>setTab('set'));
+  const pickAgain=$('#orPickReload');if(pickAgain)pickAgain.addEventListener('click',()=>renderPick());
   $('#orChatToggle').addEventListener('click',()=>{
     const c=$('#orChat');c.classList.toggle('collapsed');
     $('#orChatToggle').textContent=c.classList.contains('collapsed')?'펼치기':'접기';
@@ -2218,14 +2387,26 @@ function boot(){
   const bl=$('#orBuild');
   if(bl)bl.textContent=bm?'빌드 '+bm.content:'빌드 정보 없음';
   state.p=OR.profile.activeProfile();
+  state.inst=OR.profile.profileInstant(state.p);
+  const pb=$('#orProfBtn');if(pb)pb.textContent=state.p.name||'프로필';
   bind();
-  compute();
   renderTarot();
-  /* 상담실을 처음 열면 종합 리포트가 먼저 보이도록 항상 종합으로 맞춘다 */
+  /* 상담실을 처음 열면 프로필 선택 화면이 먼저 보인다 (저장된 생년월일로 미리 풀지 않는다) */
+  state.gate=true;
   setTab('all',false);
   if(window.innerWidth<820||window.innerHeight<600){const c=$('#orChat');c.classList.add('collapsed');$('#orChatToggle').textContent='펼치기';}
 }
-window.Oracle={open(){boot();if(!state.p)compute();if(window.msOpenSheet)window.msOpenSheet('shLuna');setTimeout(()=>{if(OR.chat)OR.chat.greet();if(state.p&&state.p.unknown&&OR.chat)OR.chat.hint();},260);},refresh(){boot();compute();},state};
+window.Oracle={
+  open(){
+    boot();
+    /* 열 때마다 상담할 사람을 먼저 고르게 한다 */
+    state.gate=true;
+    setTab('all',false);
+    if(window.msOpenSheet)window.msOpenSheet('shLuna');
+    setTimeout(()=>{if(OR.chat)OR.chat.greet();},260);
+  },
+  refresh(){boot();if(!state.gate)compute();},
+  choose,gateOpen,gateRead,state};
 if(document.readyState!=='loading')boot();else document.addEventListener('DOMContentLoaded',boot);
 })();
 /* ===== 마음쉼터 종합관 · 루나와의 대화 ===== */
@@ -2275,9 +2456,13 @@ function say(role,text,expand){
 /* ---------- 계산 데이터 → 프롬프트 ---------- */
 function context(){
   const st=window.Oracle&&window.Oracle.state;if(!st)return '(차트 없음)';
-  const p=st.p,a=st.astro,s=st.saju,z=st.ziwei,tr=st.tr;
+  /* 프로필을 고르기 전에는 저장된 생년월일의 차트를 프롬프트에 넣지 않는다 */
+  const gated=!!(window.Oracle&&window.Oracle.gateOpen&&window.Oracle.gateOpen());
+  const p=gated?null:st.p;
+  const a=gated?null:st.astro,s=gated?null:st.saju,z=gated?null:st.ziwei,tr=gated?null:st.tr;
   const L=[];
-  L.push(`[프로필] ${p.name||''} · ${p.y}-${p.m}-${p.d} ${p.unknown?'시간 모름(정오 기준)':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')} · ${p.manual?'직접 좌표':p.city.n} (${(p.manual?p.lat:p.city.lat).toFixed(2)}, ${(p.manual?p.lon:p.city.lon).toFixed(2)}) · ${p.gender==='male'?'남':'여'}`);
+  if(gated)L.push('[프로필] 아직 상담할 사람을 고르지 않았습니다. 저장된 생년월일을 먼저 말하지 말고, 상담 원하시는 분의 생년월일을 알려 달라고 물어보세요.');
+  if(p)L.push(`[프로필] ${p.name||''} · ${p.y}-${p.m}-${p.d} ${p.unknown?'시간 모름(정오 기준)':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0')} · ${p.manual?'직접 좌표':p.city.n} (${(p.manual?p.lat:p.city.lat).toFixed(2)}, ${(p.manual?p.lon:p.city.lon).toFixed(2)}) · ${p.gender==='male'?'남':'여'}`);
   if(s){
     const P=k=>OD.STEMS[k.stem].n+OD.BRANCHES[k.branch].n;
     L.push(`[사주] ${P(s.yp)}년 ${OD.STEMS[s.mStem].n}${OD.BRANCHES[s.mBr].n}월 ${P(s.dp)}일${s.hp?' '+P(s.hp)+'시':''} · 일간 ${OD.STEMS[s.dp.stem].n}(${OD.STEMS[s.dp.stem].el}·${OD.STEMS[s.dp.stem].yang?'양':'음'}) · 오행 ${Object.keys(s.elW).map(k=>k+s.elW[k].toFixed(1)).join(' ')} · ${s.strength.label} · 대운 ${s.daeunDir} ${s.daeunStart?s.daeunStart.years+'세 '+s.daeunStart.months+'개월부터':''} · 올해 ${OD.STEMS[s.seun.stem].n}${OD.BRANCHES[s.seun.branch].n}년 · 오늘 일진 ${OD.STEMS[s.iljin.stem].n}${OD.BRANCHES[s.iljin.branch].n}일`);
@@ -2494,6 +2679,19 @@ async function ask(q,internal){
   if(busy)return;
   const content=(internal||q||'').trim();if(!content)return;
   if(q)say('me',q);
+  /* 프로필 선택 화면에서 생년월일을 말하면 루나가 읽어 프로필을 만들고 바로 풀이를 연다 */
+  if(!internal&&window.Oracle&&window.Oracle.gateOpen&&window.Oracle.gateOpen()&&window.Oracle.gateRead){
+    const inp0=$('#orIn');if(inp0)inp0.value='';
+    const r=window.Oracle.gateRead(content);
+    if(r){
+      say('monk',r.text);
+      (r.notes||[]).forEach(n=>say('sys',n,false));
+      logEl().scrollTop=logEl().scrollHeight;
+      /* 풀이가 열렸으니 입력칸 포커스를 놓아 키보드를 내린다 */
+      try{if(inp0&&document.activeElement===inp0)inp0.blur();}catch(e){}
+      return;
+    }
+  }
   busy=true;$('#orSend').disabled=true;const inp=$('#orIn');inp.value='';
   const bubble=say('monk','…');
   hist.push({role:'user',content});
@@ -2525,6 +2723,11 @@ function greet(){
   if(greeted)return;greeted=true;
   const st=window.Oracle&&window.Oracle.state;
   if(!st||!st.p)return;
+  /* 프로필을 고르기 전에는 저장된 생년월일로 인사하지 않고, 생년월일을 물어본다 */
+  if(window.Oracle.gateOpen&&window.Oracle.gateOpen()){
+    say('monk','어서 오세요. 오늘은 상담하실 분부터 여쭙겠습니다. 상담 원하시는 분의 생년월일을 알려주세요 — “1989년 1월 23일 오후 7시 20분, 여자”처럼 이 창에 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이미 저장된 프로필이면 위 카드를 눌러 주세요. 설정에서 프로필을 먼저 추가하셔도 됩니다.',false);
+    return;
+  }
   const p=st.p;
   const a=st.astro;
   const who=(p.name&&p.name!=='나'&&p.name!=='이름 없음')?', '+p.name+'님':'';
@@ -2540,6 +2743,21 @@ function hint(){
   say('sys','출생 시간을 넣으면 상승궁·하우스·시주가 훨씬 정확해져요. 설정 탭에서 입력할 수 있습니다.',false);
 }
 function notice(t){if(!t)return;say('sys',t,false);}
+/* 프로필 카드를 골랐을 때: 그 사람으로 네 체계를 새로 세웠다고 알린다 */
+function picked(p){
+  const st=window.Oracle&&window.Oracle.state;
+  if(!st||!p)return;
+  const a=st.astro,s=st.saju,z=st.ziwei;
+  const when=p.unknown?'출생 시간 모름(정오 기준)':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0');
+  const who=(p.name&&p.name!=='이름 없음')?p.name+'님의 ':'';
+  const bits=[];
+  if(a)bits.push(`태양 ${a.planets[0].sign.n}, 달 ${a.planets[1].sign.n}, 상승궁 ${a.ascSign.sign.n}`);
+  if(s)bits.push(`사주 ${OD.STEMS[s.yp.stem].n}${OD.BRANCHES[s.yp.branch].n}년 ${OD.STEMS[s.mStem].n}${OD.BRANCHES[s.mBr].n}월`);
+  if(z){const m=z.palaces.find(x=>x.name==='명궁');if(m)bits.push(`자미두수 명궁 ${m.stem}${OR.ziwei.BR_NAME[m.branch]}`);}
+  say('monk',`${who}${p.y}년 ${p.m}월 ${p.d}일 ${when} 생년월일로 사주·점성술·자미두수·타로 네 문을 열었습니다. `
+    +(bits.length?bits.join(', ')+'입니다. ':'')
+    +'아래 종합 리포트에 성격과 기질, 일과 재물, 관계, 지금의 흐름을 하나로 엮어 두었으니 천천히 읽어 보세요. 궁금한 주제는 무엇이든 이 창에 바로 물어보셔도 됩니다.');
+}
 /* 설정 저장 뒤: 바뀐 프로필로 차트를 다시 세웠다고 대화창에 알린다 */
 function profileUpdated(){
   const st=window.Oracle&&window.Oracle.state;
@@ -2576,7 +2794,7 @@ function bind(){
   });
   chips();
 }
-OR.chat={ask,context,greet,hint,notice,profileUpdated,bind,
+OR.chat={ask,context,greet,hint,notice,picked,profileUpdated,bind,
   /* 설정 화면이 함께 쓰는 검증된 키·모델 규칙 */
   models:GEMINI_MODELS,defaultModel:GEMINI_MODELS[0].id,
   keyProblem,cleanKey,keyText,currentModel:geminiModel,

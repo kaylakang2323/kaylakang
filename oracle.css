@@ -236,3 +236,16 @@
 .saveok{display:none;margin-top:8px;font-size:12px;line-height:1.55;color:#a9dcbe;border-left:2px solid rgba(120,205,150,.7);padding-left:8px}
 .saveok.on{display:block;animation:sok .3s ease}
 @keyframes sok{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+
+/* ===== 프로필 선택 화면 (상담실을 열면 먼저 보이는 화면) ===== */
+#pPick .pickcard{padding:15px 15px 13px}
+.pickcard h3{font-size:15.5px}
+.pick-lead{font-size:12.5px;line-height:1.68;color:#cbc2d8;margin:2px 0 12px}
+.pickcard .plist{margin-bottom:11px}
+.pickcard .pcard{min-height:88px}
+/* 지금 기기에 마지막으로 열었던 카드에만 '최근' 표시 */
+.pcard.recent::after{content:'최근';position:absolute;right:7px;top:6px;font-size:9px;line-height:14px;letter-spacing:.04em;color:rgba(233,185,92,.85);border:1px solid rgba(233,185,92,.32);border-radius:999px;padding:0 5px}
+.pickcard .chips{flex-wrap:wrap}
+.pickcard .lnote{margin-top:9px}
+/* 설정 탭에서는 하단 '루나 · 상담' 대화바를 숨긴다 (설정 칸에 직접 입력하므로) */
+.sheet.luna.setmode .luna-chat,.sheet.luna.setmode .chat-foot{display:none!important}
