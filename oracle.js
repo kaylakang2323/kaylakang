@@ -1259,7 +1259,7 @@ function ziweiDeep(z){
     const d=z.dec;
     const dl=mutagenLands(z,d.mutagen);
     const dp=gong(z,d.palace);
-    const dAct=dl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a.replace(/이 해/g,'이 10년'):'';}).filter(Boolean);
+    const dAct=dl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a.split('. ')[0]+'.':'';}).filter(Boolean);
     const decP=[
       `지금은 ${d.range[0]}~${d.range[1]}세 ${d.stem}${d.branch} 대한, ${d.palace}궁에 머물고 있습니다. 대한은 그 10년 동안 사건이 집중되는 궁입니다. ${GONG_MEAN[d.palace]?`이 시기에는 ${GONG_MEAN[d.palace]}${J(GONG_MEAN[d.palace],'이/가')} 삶의 중심으로 떠오릅니다.`:''}${dp?' 그 궁에는 '+palaceStars(dp)+'이 앉아 있습니다.':''}`,
       `이 10년의 사화는 ${d.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다. 사화는 별 하나하나에 붙는 것이 아니라, 그 별이 앉은 궁의 주제에 붙습니다. 이 명반에서는 이렇게 앉았습니다 —`,
@@ -1275,7 +1275,7 @@ function ziweiDeep(z){
     const yp=gong(z,y.palace);
     const prop=gong(z,'전택'),jb=gong(z,'재백'),gr=gong(z,'관록');
     const propLands=yl.filter(function(L){return L.palace==='전택';});
-    const yAct=yl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a:'';}).filter(Boolean);
+    const yAct=yl.map(function(L){const a=(PALACE_ACT[L.palace]||{})[L.name];return a?L.palace+'궁 — '+a.split('. ')[0]+'.':'';}).filter(Boolean);
     const yP=[
       `올해는 ${y.stem}${y.branch}년으로 ${y.palace}궁에 닿습니다. ${GONG_MEAN[y.palace]?`유년이 ${y.palace}궁에 닿았으니, 올해의 사건은 ${GONG_MEAN[y.palace]} 쪽에서 가장 자주 생깁니다.`:''}${yp?' 그 궁에 '+palaceStars(yp)+'이 앉아 있어, 올해는 이 별의 결로 일이 풀립니다.':''} 유년 사화는 ${y.mutagen.map((s,i)=>`${s}(${SIHUA_NAME[i]})`).join(', ')}입니다.`,
       `사화는 그 별이 앉은 궁의 주제에 붙습니다. 올해 이 명반에서는 이렇게 앉았습니다 —`,
@@ -1283,7 +1283,7 @@ function ziweiDeep(z){
       yAct.length?`그래서 올해는 이렇게 쓰세요. ${yAct.join(' ')}`:'',
       /* 집과 재산 — 유년이 어느 궁에 닿든, 전택궁과 재백궁은 따로 짚어 준다 */
       prop
-        ? `집과 재산을 따로 보면 — 전택궁은 ${prop.stem}${OR.ziwei.BR_NAME[prop.branch]}에 ${palaceStars(prop)}이 앉아 있습니다. ${gongText(z,prop)} ${propLands.length?`올해 유년 사화 중 ${propLands.map(function(L){return L.star+'('+L.name+')';}).join(', ')}${J(propLands[0].star,'이/가')} 이 궁에 닿습니다. ${propLands.map(function(L){return (PALACE_ACT['전택']||{})[L.name]||'';}).join(' ')}`:`올해 유년 사화는 전택궁에 직접 닿지 않습니다. 그래서 집과 재산은 새로 크게 벌어지기보다, 이미 가진 것을 정리하고 조건을 다듬는 쪽이 맞습니다.`} ${propAdvice(prop,yl).join(' ')}`
+        ? `집과 재산을 따로 보면 — 전택궁은 ${prop.stem}${OR.ziwei.BR_NAME[prop.branch]}에 ${palaceStars(prop)}이 앉아 있습니다. ${gongText(z,prop)} ${propLands.length?`올해 유년 사화 중 ${propLands.map(function(L){return L.star+'('+L.name+')';}).join(', ')}${J(propLands[0].star,'이/가')} 이 궁에 닿습니다 — 위에 적은 대로입니다.`:`올해 유년 사화는 전택궁에 직접 닿지 않습니다. 그래서 집과 재산은 새로 크게 벌어지기보다, 이미 가진 것을 정리하고 조건을 다듬는 쪽이 맞습니다.`} ${propAdvice(prop,yl).join(' ')}`
         : '',
       jb?`돈의 자리(재백궁)는 ${jb.stem}${OR.ziwei.BR_NAME[jb.branch]} ${palaceStars(jb)}입니다. ${yl.some(function(L){return L.palace==='재백';})?'올해 사화가 이 궁에 닿아 돈의 방식이 실제로 바뀝니다.':'올해 사화는 이 궁에 닿지 않아, 돈은 지금의 방식을 유지하는 해입니다. 새로 벌이기보다 새는 곳을 막는 쪽이 남습니다.'}`:'',
       gr?`일의 자리(관록궁)는 ${gr.stem}${OR.ziwei.BR_NAME[gr.branch]} ${palaceStars(gr)}입니다. ${yl.some(function(L){return L.palace==='관록';})?'올해 사화가 이 궁에 닿아 일의 조건이 실제로 움직입니다.':'올해 사화는 이 궁에 닿지 않아, 일은 큰 변화보다 쌓는 해입니다.'}`:'',
