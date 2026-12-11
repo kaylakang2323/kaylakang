@@ -56,27 +56,19 @@ OR.time={tzOffsetMin,localToUTC,utcToLocal,offsetLabel,dstNote};
 /* ---------- 프로필 (최대 3명) ---------- */
 const MAX_PROFILES=3;
 const DEFAULT_CITY=OD.CITIES[0];
-/* 기본 출생 정보는 1990년 1월 1일(시간 모름)이다. 실제 생일은 설정에서 직접 넣어 기기에만 저장한다. */
-const DEFAULT_Y=1990,DEFAULT_M=1,DEFAULT_D=1;
+/* 예시로 보여 주는 생년월일은 1990년 1월 1일 12:00 이다. 개인 생일은 코드·안내 문구에 두지 않고
+   설정에서 직접 넣어 기기에만 저장한다. */
+const DEFAULT_Y=1990,DEFAULT_M=1,DEFAULT_D=1,DEFAULT_HH=12,DEFAULT_MM=0;
 function newProfile(name){
-  return {id:'p'+Math.random().toString(36).slice(2,8),name:name||'나',y:DEFAULT_Y,m:DEFAULT_M,d:DEFAULT_D,hh:12,mm:0,unknown:true,gender:'female',
+  return {id:'p'+Math.random().toString(36).slice(2,8),name:name||'',y:DEFAULT_Y,m:DEFAULT_M,d:DEFAULT_D,hh:DEFAULT_HH,mm:DEFAULT_MM,unknown:false,gender:'female',
     city:{n:'서울',lat:37.5665,lon:126.9780,tz:'Asia/Seoul'},manual:false,lat:37.5665,lon:126.9780,tz:'Asia/Seoul'};
 }
+/* 프로필은 저절로 만들지 않는다. 새 기기에서는 비어 있는 것이 정상이고,
+   사용자가 설정에서 추가하거나 채팅에 생년월일을 적을 때 그때 만든다. */
 function loadProfiles(){
   let ps=LS.get(OR.KEYS.profiles,null);
-  if(!ps||!ps.length){ps=[newProfile('나')];LS.set(OR.KEYS.profiles,ps);LS.set(OR.KEYS.active,ps[0].id);}
-  /* 예전 기본값(1989-01-23 · 시간 모름 · 서울 · 이름 '나')이 그대로 남아 있으면 새 기본값으로 한 번만 옮긴다.
-     사용자가 직접 고친 프로필(이름·도시·시간이 다름)은 건드리지 않는다. */
-  if(!LS.get('maeum.oracle.defaultMigrated',false)){
-    let touched=false;
-    ps.forEach(p=>{
-      if(p&&p.y===1989&&p.m===1&&p.d===23&&p.unknown===true&&(!p.name||p.name==='나')&&p.city&&p.city.n==='서울'){
-        p.y=DEFAULT_Y;p.m=DEFAULT_M;p.d=DEFAULT_D;touched=true;
-      }
-    });
-    if(touched)LS.set(OR.KEYS.profiles,ps);
-    LS.set('maeum.oracle.defaultMigrated',true);
-  }
+  if(!Array.isArray(ps))ps=[];
+  ps=ps.filter(p=>p&&typeof p==='object'&&p.id&&p.y);
   /* 저장된 프로필이 3명을 넘으면 지금 쓰는 프로필을 남기고 앞에서부터 3명만 둔다 */
   if(ps.length>MAX_PROFILES){
     const id=LS.get(OR.KEYS.active,null);
@@ -85,13 +77,14 @@ function loadProfiles(){
     ps=(act?[act].concat(rest):rest).slice(0,MAX_PROFILES);
     LS.set(OR.KEYS.profiles,ps);
   }
-  if(!ps.find(p=>p.id===LS.get(OR.KEYS.active,null)))LS.set(OR.KEYS.active,ps[0].id);
+  const aid=LS.get(OR.KEYS.active,null);
+  if(!ps.find(p=>p.id===aid)){if(ps.length)LS.set(OR.KEYS.active,ps[0].id);else LS.del(OR.KEYS.active);}
   return ps;
 }
 function saveProfiles(ps){LS.set(OR.KEYS.profiles,ps);}
 function activeProfile(){
   const ps=loadProfiles();const id=LS.get(OR.KEYS.active,null);
-  return ps.find(p=>p.id===id)||ps[0];
+  return ps.find(p=>p.id===id)||ps[0]||null;
 }
 function setActive(id){LS.set(OR.KEYS.active,id);}
 function profilePoint(p){
@@ -108,7 +101,7 @@ function profileLabel(p){
   const pt=profilePoint(p);
   return `${p.y}.${pad(p.m)}.${pad(p.d)} ${p.unknown?'시간 모름':pad(p.hh)+':'+pad(p.mm)} · ${p.manual?'직접 좌표':(p.city.n)} · ${p.gender==='male'?'남':'여'}`;
 }
-OR.profile={newProfile,loadProfiles,saveProfiles,activeProfile,setActive,profilePoint,profileInstant,profileLabel,DEFAULT_CITY,MAX_PROFILES};
+OR.profile={newProfile,loadProfiles,saveProfiles,activeProfile,setActive,profilePoint,profileInstant,profileLabel,DEFAULT_CITY,DEFAULT_Y,DEFAULT_M,DEFAULT_D,DEFAULT_HH,DEFAULT_MM,MAX_PROFILES};
 
 OR.util={pad,esc:s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),deg:v=>{const d=Math.floor(v%360);const mm=(v-d)*60;return d+'°'+pad(Math.floor(mm))+"'";}};
 })();
@@ -1645,7 +1638,8 @@ const state={tab:'all',p:null,inst:null,gate:true,astro:null,saju:null,ziwei:nul
 /* ---------- 프로필 ---------- */
 function useProfile(p){state.p=p;state.tabInit={};compute();}
 function compute(){
-  const p=state.p||OR.profile.activeProfile();state.p=p;
+  const p=state.p||OR.profile.activeProfile();if(!p){state.p=null;state.inst=null;return;}
+  state.p=p;
   const inst=OR.profile.profileInstant(p);state.inst=inst;
   const house=OR.LS.get(OR.KEYS.house,'placidus');
   try{state.astro=OR.astro.computeChart(inst,{house});}catch(e){state.astro=null;console.warn('[oracle] astro',e);}
@@ -1674,13 +1668,13 @@ function paintPanels(){
   if(sh)sh.classList.toggle('setmode',t==='set');
   /* 프로필을 고르기 전에는 입력칸이 무엇을 적을 곳인지 바로 알려 준다 */
   const inp=$('#orIn');
-  if(inp)inp.setAttribute('data-placeholder',gate&&t==='all'?'생년월일을 적어 주세요 (예: 1989.1.23 오후 7시 20분, 여)':'루나에게 물어보세요');
+  if(inp)inp.setAttribute('data-placeholder',gate&&t==='all'?'생년월일을 적어 주세요 (예: 1990.1.1 12:00, 여)':'루나에게 물어보세요');
 }
 function renderPick(){
   const box=$('#orPickList');if(!box)return;
   const list=OR.profile.loadProfiles();
   const act=OR.profile.activeProfile();
-  box.innerHTML=list.map(x=>`<button class="pcard${x.id===act.id?' recent':''}" type="button" data-pick="${x.id}">
+  box.innerHTML=list.map(x=>`<button class="pcard${act&&x.id===act.id?' recent':''}" type="button" data-pick="${x.id}">
       <span class="pav" aria-hidden="true">${esc((x.name||'?').trim().slice(0,1)||'?')}</span>
       <span class="pnm">${esc(x.name||'이름 없음')}</span>
       <span class="pdt">${profDate(x)}</span>
@@ -1989,8 +1983,15 @@ function tarotPrompt(){
 }
 
 /* ---------- 설정 ---------- */
-let formCity=null;
-/* 카드에 들어가는 짧은 표기: 1989.01.23 / 19:20 / 시간 모름 */
+let formCity=null,draftP=null;
+/* 저장된 프로필이 아직 없으면(새 기기) 빈 입력폼을 예시 값으로 보여 준다. 이 상태에서는 프로필을 만들지 않고,
+   '이 프로필 저장'을 눌렀을 때 처음 만든다. */
+function formProfile(){
+  if(state.p)return state.p;
+  if(!draftP)draftP=OR.profile.newProfile('');
+  return draftP;
+}
+/* 카드에 들어가는 짧은 표기: 1990.01.01 / 12:00 / 시간 모름 */
 function profDate(p){
   return `${p.y}.${String(p.m).padStart(2,'0')}.${String(p.d).padStart(2,'0')}`;
 }
@@ -1998,7 +1999,7 @@ function profTime(p){
   return (p.unknown?'시간 모름':String(p.hh).padStart(2,'0')+':'+String(p.mm).padStart(2,'0'))+' · '+(p.gender==='male'?'남':'여');
 }
 function renderProfiles(){
-  const p=state.p;
+  const p=formProfile();
   const list=OR.profile.loadProfiles();
   const max=OR.profile.MAX_PROFILES||3;
   const cards=list.map(x=>`<button class="pcard${x.id===p.id?' on':''}" type="button" data-pid="${x.id}" aria-pressed="${x.id===p.id}">
@@ -2036,7 +2037,8 @@ function renderProfiles(){
   const hint=$('#orProfHint');
   if(hint)hint.textContent=list.length>=max
     ?`프로필 ${max}명을 모두 채웠어요. 다른 사람으로 바꾸려면 카드의 ×로 지우고 새로 만들어 주세요. 카드를 누르면 그 사람의 차트로 바뀝니다.`
-    :`카드를 누르면 그 사람의 차트로 바뀝니다. 수정한 뒤 '이 프로필 저장'을 누르면 그 카드에 저장돼요. (최대 ${max}명)`;
+    :(list.length?`카드를 누르면 그 사람의 차트로 바뀝니다. 수정한 뒤 '이 프로필 저장'을 누르면 그 카드에 저장돼요. (최대 ${max}명)`
+      :`저장된 프로필이 없어요. 아래에 이름과 생년월일을 넣고 '이 프로필 저장'을 누르면 이 기기에만 저장됩니다. (최대 ${max}명)`);
   const nb=$('#orNewProf');
   if(nb){nb.disabled=list.length>=max;nb.title=list.length>=max?'프로필은 최대 3명까지 저장할 수 있어요':'';}
 }
@@ -2047,6 +2049,7 @@ function addProfile(){
   if(ps.length>=max){if(err)err.textContent='프로필은 최대 '+max+'명까지 저장할 수 있어요. 하나를 지우고 새로 만들어 주세요.';return;}
   if(err)err.textContent='';
   const p=OR.profile.newProfile('프로필 '+(ps.length+1));
+  draftP=null;
   ps.push(p);OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
   useProfile(p);fillSettings();
   /* 새 카드를 만들었으니 바로 이름·생년월일 입력폼이 화면에 보이도록 스크롤한다 */
@@ -2065,7 +2068,7 @@ function scrollToForm(){
   requestAnimationFrame(()=>{go();setTimeout(go,280);setTimeout(go,620);});
 }
 function fillSettings(){
-  const p=state.p;
+  const p=formProfile();
   const list=OR.profile.loadProfiles();
   renderProfiles();
   const pt=OR.profile.profilePoint(p);
@@ -2129,8 +2132,8 @@ function dateNote(){
   el.textContent=`${y}년 ${m}월 ${d}일 (${dow})`+(t?' · '+t:'');
 }
 function readForm(){
-  const p=JSON.parse(JSON.stringify(state.p));
-  p.name=($('#orName').textContent||'').trim()||'이름 없음';
+  const p=JSON.parse(JSON.stringify(formProfile()));
+  p.name=($('#orName').textContent||'').trim()||'나';
   const dv=$('#orDate').value;
   if(dv){const [y,m,d]=dv.split('-').map(Number);p.y=y;p.m=m;p.d=d;}
   const tv=$('#orTime').value;
@@ -2168,6 +2171,7 @@ function saveProfile(){
   if(i>=0)ps[i]=p;else ps.push(p);
   OR.profile.saveProfiles(ps);OR.profile.setActive(p.id);
   state.gate=false;
+  draftP=null;
   useProfile(p);fillSettings();
   OR.LS.set(OR.KEYS.lastTab,'set');
   /* 저장 확인: 화면 안내 + 루나 채팅 안내 */
@@ -2189,14 +2193,15 @@ function citySearch(q){
     const c=OD.CITIES.find(x=>x.n===b.dataset.city);
     formCity={n:c.n,lat:c.lat,lon:c.lon,tz:c.tz};
     $('#orCity').textContent=c.n;box.classList.remove('on');
-    const p=Object.assign({},state.p,{manual:false,city:{n:c.n,lat:c.lat,lon:c.lon,tz:c.tz}});
-    state.p=p;compute();
+    const p=Object.assign({},formProfile(),{manual:false,city:{n:c.n,lat:c.lat,lon:c.lon,tz:c.tz}});
+    if(state.p)state.p=p;else draftP=p;
+    compute();
     $('#orCityMeta').textContent=`${c.lat.toFixed(3)}, ${c.lon.toFixed(3)} · ${c.tz}`;
   }));
 }
 
 /* ---------- 채팅으로 받은 생년월일 → 프로필 ----------
-   "1989년 1월 23일 오후 7시 20분, 여자, 이름은 케일라" 같은 문장에서 날짜·시간·성별·이름을
+   "1990년 1월 1일 12:00, 여자, 이름은 하윤" 같은 문장에서 날짜·시간·성별·이름을
    읽어 프로필을 만들고 저장한 뒤 그 사람으로 네 체계를 연다. 못 읽으면 어떻게 적으면 되는지 알려 준다. */
 const PERIOD={오전:'am',아침:'am',새벽:'am',오후:'pm',점심:'pm',저녁:'pm',밤:'pm',낮:'pm',정오:'noon',자정:'mid'};
 function parseDate(s){
@@ -2263,7 +2268,7 @@ function gateRead(text){
   const s=String(text||'').trim();
   const dt=parseDate(s);
   if(!dt){
-    return {ok:false,text:'생년월일을 찾지 못했어요. “1989년 1월 23일 오후 7시 20분, 여자”처럼 연도까지 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이름은 “이름은 케일라”처럼 덧붙이시면 됩니다.'};
+    return {ok:false,text:'생년월일을 찾지 못했어요. “1990년 1월 1일 12:00, 여자”처럼 연도까지 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이름은 “이름은 하윤”처럼 덧붙이시면 됩니다.'};
   }
   const tm=parseTime(s);
   const unknown=!tm||tm.unknown===true;
@@ -2280,8 +2285,8 @@ function gateRead(text){
     return {ok:false,text:`프로필이 이미 ${max}명이라 새로 저장하지 못했어요. 설정 탭에서 쓰지 않는 카드를 ×로 지운 뒤 다시 알려 주시거나, 위 카드 중 하나를 눌러 주세요.`};
   }
   const act=OR.profile.activeProfile();
-  const ap=OR.profile.profilePoint(act);
-  const city=parseCity(s,{n:act.manual?'직접 입력':act.city.n,lat:ap.lat,lon:ap.lon,tz:ap.tz});
+  const ap=act?OR.profile.profilePoint(act):OR.profile.DEFAULT_CITY;
+  const city=parseCity(s,{n:act?(act.manual?'직접 입력':act.city.n):OR.profile.DEFAULT_CITY.n,lat:ap.lat,lon:ap.lon,tz:ap.tz});
   const name=parseName(s);
   const p=OR.profile.newProfile(name||('프로필 '+(ps.length+1)));
   Object.assign(p,{y:dt.y,m:dt.m,d:dt.d,hh,mm,unknown,gender:g||'female',
@@ -2387,8 +2392,8 @@ function boot(){
   const bl=$('#orBuild');
   if(bl)bl.textContent=bm?'빌드 '+bm.content:'빌드 정보 없음';
   state.p=OR.profile.activeProfile();
-  state.inst=OR.profile.profileInstant(state.p);
-  const pb=$('#orProfBtn');if(pb)pb.textContent=state.p.name||'프로필';
+  state.inst=state.p?OR.profile.profileInstant(state.p):null;
+  const pb=$('#orProfBtn');if(pb)pb.textContent=state.p?(state.p.name||'프로필'):'프로필 없음';
   bind();
   renderTarot();
   /* 상담실을 처음 열면 프로필 선택 화면이 먼저 보인다 (저장된 생년월일로 미리 풀지 않는다) */
@@ -2722,12 +2727,13 @@ async function ask(q,internal){
 function greet(){
   if(greeted)return;greeted=true;
   const st=window.Oracle&&window.Oracle.state;
-  if(!st||!st.p)return;
+  if(!st)return;
   /* 프로필을 고르기 전에는 저장된 생년월일로 인사하지 않고, 생년월일을 물어본다 */
   if(window.Oracle.gateOpen&&window.Oracle.gateOpen()){
-    say('monk','어서 오세요. 오늘은 상담하실 분부터 여쭙겠습니다. 상담 원하시는 분의 생년월일을 알려주세요 — “1989년 1월 23일 오후 7시 20분, 여자”처럼 이 창에 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이미 저장된 프로필이면 위 카드를 눌러 주세요. 설정에서 프로필을 먼저 추가하셔도 됩니다.',false);
+    say('monk','어서 오세요. 오늘은 상담하실 분부터 여쭙겠습니다. 상담 원하시는 분의 생년월일을 알려주세요 — “1990년 1월 1일 12:00, 여자”처럼 이 창에 적어 주시면 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 열어 드립니다. 이미 저장된 프로필이면 위 카드를 눌러 주세요. 설정에서 프로필을 먼저 추가하셔도 됩니다.',false);
     return;
   }
+  if(!st.p)return;
   const p=st.p;
   const a=st.astro;
   const who=(p.name&&p.name!=='나'&&p.name!=='이름 없음')?', '+p.name+'님':'';
