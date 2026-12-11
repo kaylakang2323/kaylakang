@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612101104"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<html lang="ko"><head><meta charset="utf-8"><meta name="ms-build" content="202612110803"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
 <title>마음쉼터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
-<link rel="stylesheet" href="oracle.css?v=202612101104">
+<link rel="stylesheet" href="oracle.css?v=202612110803">
 <style>
 /* Layout: one full-height scene viewer. Top bar, illustrated stage, walking bar, bottom sheets for Bible / monk chat / tarot / breathing. */
 :root{--bg:#120f1d;--ink:#efe8dc;--muted:#a9a0b8;--gold:#e9b95c;--cinn:#c5503f;--moss:#7fa889;--panel:#1c1830;--panel2:#262142;--line:rgba(239,232,220,.14);
@@ -324,7 +324,7 @@ textarea:focus,.inp:focus{outline:2px solid var(--gold);outline-offset:1px}
         <div class="lpanel" id="pPick" role="tabpanel" aria-label="프로필 선택">
           <div class="lcard pickcard">
             <h3>상담 원하시는 분의 생년월일을 알려주세요</h3>
-            <p class="pick-lead">아래에서 상담할 프로필을 고르면 그 사람의 종합·점성술·사주·자미두수 풀이가 열립니다. 다른 사람의 생년월일이면 채팅창에 “1989년 1월 23일 오후 7시 20분, 여자”처럼 적어 주세요 — 루나가 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 엽니다.</p>
+            <p class="pick-lead">상담할 프로필을 고르면 그 사람의 종합·점성술·사주·자미두수 풀이가 열립니다. 저장된 프로필이 없으면 <b>+ 프로필 추가</b>를 누르거나, 채팅창에 “1990년 1월 1일 12:00, 여자”처럼 생년월일을 적어 주세요 — 루나가 그 자리에서 프로필을 만들어 저장하고 바로 풀이를 엽니다.</p>
             <div class="plist pick" id="orPickList"></div>
             <div class="chips"><button class="lbtn gold" id="orPickSet" type="button">설정에서 프로필 추가 →</button><button class="lbtn" id="orPickReload" type="button">프로필 다시 읽기</button></div>
             <div class="lnote">프로필은 이 기기에만 저장되고 최대 3명까지 둘 수 있어요. 설정에서 만든 프로필도 여기에 카드로 나타납니다.</div>
@@ -644,7 +644,18 @@ const bas=(c,o)=>new T.MeshBasicMaterial(Object.assign({color:c},o||{}));
 const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const R2=rng(11);
 const cvTex=(w,h,fn,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;};
-const glowTex=cvTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.3,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);});
+/* 빛번짐(촛불·후광·가로등불·해) 텍스처. 가운데는 밝고 끝은 검정으로 떨어진다.
+   끝을 알파 0(투명)으로 두면 휴대폰 GPU가 캔버스 텍스처의 알파를 되돌리는 과정에서 생긴 오차가
+   무지개빛 점으로 보인다. 그래서 알파는 1로 채우고 색만 검정으로 떨어뜨린다 —
+   더하기 혼합에서는 검정이 0을 더하므로 모양은 그대로이고, 알파를 풀어낼 일이 없어 색이 깨지지 않는다.
+   stops의 값은 알파 대신 쓴 선형 밝기(0~1)다. */
+const softTex=(stops)=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,S,S);
+  const r=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+  stops.forEach(s=>{const v=Math.max(0,Math.min(255,Math.round(s[1]*255)));r.addColorStop(s[0],'rgb('+v+','+v+','+v+')');});
+  g.fillStyle=r;g.fillRect(0,0,S,S);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;return t;};
+const glowTex=softTex([[0,1],[.3,.45],[1,0]]);
 const glow=(color,size,x,y,z,op)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,transparent:true,opacity:op==null?.9:op,blending:T.AdditiveBlending,depthWrite:false}));s.scale.set(size,size,1);s.position.set(x,y,z);return s;};
 const add=(p,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o;};
 
@@ -763,7 +774,8 @@ const church=new T.Group();scene.add(church);
     g.strokeStyle='#15101f';g.lineWidth=3;for(let y=26;y<h;y+=26){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}for(let x=26;x<w;x+=26){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
     g.fillStyle='#15101f';g.fillRect(w/2-2,0,4,h);g.restore();
     g.lineWidth=7;g.strokeStyle='#15101f';arch();g.stroke();});
-  const beamTex=cvTex(32,64,(g)=>{const im=g.createImageData(32,64);for(let y=0;y<64;y++)for(let x=0;x<32;x++){const u=x/31,v=y/63,al=Math.pow(Math.sin(Math.PI*u),.9)*(.95-.5*v),k=(y*32+x)*4;im.data[k]=255;im.data[k+1]=255;im.data[k+2]=255;im.data[k+3]=Math.round(255*al);}g.putImageData(im,0,0);});
+  /* 빛줄기 텍스처도 알파 대신 검정으로 떨어지는 밝기로 만든다(위 glowTex와 같은 이유: 알파를 풀어내며 생기는 색 깨짐 방지) */
+  const beamTex=cvTex(32,64,(g)=>{const im=g.createImageData(32,64);for(let y=0;y<64;y++)for(let x=0;x<32;x++){const u=x/31,v=y/63,al=Math.pow(Math.sin(Math.PI*u),.9)*(.95-.5*v),k=(y*32+x)*4;const q=Math.round(255*al);im.data[k]=q;im.data[k+1]=q;im.data[k+2]=q;im.data[k+3]=255;}g.putImageData(im,0,0);});
   const lightTex=(k)=>{const r=rng(k*97+3),c=document.createElement('canvas');c.width=5;c.height=13;const g=c.getContext('2d');
     for(let y=0;y<13;y++)for(let x=0;x<5;x++){const col=jew[Math.floor(r()*jew.length)],cx=x*26+13,cy=y*26+13;let a=1;if(cx<6||cx>122)a=0;if(cy<100){const dy=(100-cy)/96,hw=58*Math.sqrt(Math.max(0,1-dy*dy));if(Math.abs(cx-64)>hw)a=0;}
       g.fillStyle='rgba('+((col>>16)&255)+','+((col>>8)&255)+','+(col&255)+','+a+')';g.fillRect(x,y,1,1);}
@@ -796,8 +808,8 @@ const church=new T.Group();scene.add(church);
   /* 정면: 장미창, 십자가, 예수상 */
   const rose=cvTex(256,256,(g)=>{g.fillStyle='#15101f';g.fillRect(0,0,256,256);for(let ring=0;ring<2;ring++){const n=ring?16:8,r0=ring?62:20,r1=ring?124:62;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;g.beginPath();g.moveTo(128+r0*Math.cos(a0),128+r0*Math.sin(a0));g.arc(128,128,r1,a0,a1);g.arc(128,128,r0,a1,a0,true);g.closePath();g.fillStyle='#'+jew[(i+ring*3)%7].toString(16).padStart(6,'0');g.fill();g.strokeStyle='#15101f';g.lineWidth=4;g.stroke();}}g.beginPath();g.arc(128,128,20,0,7);g.fillStyle='#f5d98a';g.fill();});
   const rw=add(G,new T.CircleGeometry(2.7,40),bas(0xffffff,{map:rose}),0,10.1,-12.93);
-  const hl=cvTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,225,160,.6)');r.addColorStop(.45,'rgba(255,205,140,.3)');r.addColorStop(1,'rgba(255,205,140,0)');g.fillStyle=r;g.fillRect(0,0,128,128);});
-  add(G,new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:hl,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),0,6.2,-12.97);
+  const hl=softTex([[0,.6],[.45,.3],[1,0]]);
+  add(G,new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:hl,color:0xffc066,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),0,6.2,-12.97);
   const wood=mat(0x3d2516),stone=mat(0xf1ebe0,{emissive:0x2a2620});
   add(G,new T.BoxGeometry(.4,5.4,.3),mat(0x6a4426),0,5.2,-12.6);add(G,new T.BoxGeometry(3.2,.4,.3),mat(0x6a4426),0,6.6,-12.6);
   const J=new T.Group();J.position.set(0,0,-12.4);G.add(J);
@@ -2979,12 +2991,12 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 })();
 </script>
 
-<script src="oracle-lib.js?v=202612101104" defer></script>
-<script src="oracle-data.js?v=202612101104" defer></script>
-<script src="oracle.js?v=202612101104" defer></script>
+<script src="oracle-lib.js?v=202612110803" defer></script>
+<script src="oracle-data.js?v=202612110803" defer></script>
+<script src="oracle.js?v=202612110803" defer></script>
 <script>
 (function(){
-  var V="202612101104";
+  var V="202612110803";
   try{
     fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
       if(!j||!j.v||j.v===V)return;
