@@ -1239,7 +1239,6 @@ const FIGZ=111.0,MATY=TH+.058;
 const V3=new T.Vector3();
 
 /* ---- 원래 요가원 인물(personGeo)의 생김새 그대로: 옷 색·머리·장신구 유지, 관절만 나눈 모델 ---- */
-const PROBE={toe:[],heel:[],knee:[],hand:[],head:[],seat:[],back:[]};
 function mkRig(o){
   const s=o.s||1;
   const root=new T.Group();scene.add(root);
@@ -1255,7 +1254,8 @@ function mkRig(o){
   const torso=new T.Group();hips.add(torso);
   const tm=cyl(torso,o.top,.19*s,.15*s,.56*s,0,.28*s,0);tm.scale.z=.68;
   if(o.belt!=null||true)box(torso,o.belt!=null?o.belt:0x3a2a1a,.34*s,.05*s,.16*s,0,.02*s,0);
-  if(o.shawl){const sh=cyl(torso,o.shawl,.17*s,.31*s,.36*s,0,.39*s,-.01*s);sh.scale.z=.82;}
+  let shawlMesh=null;
+  if(o.shawl){shawlMesh=cyl(torso,o.shawl,.17*s,.31*s,.36*s,0,.39*s,-.01*s);shawlMesh.scale.z=.82;}
   if(o.scarf){sph(torso,o.scarf,.14*s,0,.8*s,-.07*s,1.08,.95,1.1);sph(torso,o.scarf,.1*s,0,.6*s,-.12*s,1.1,2.3,.7);}
   /* 가슴(어깨선) */
   const chest=new T.Group();chest.position.y=.49*s;torso.add(chest);
@@ -1267,7 +1267,9 @@ function mkRig(o){
   sph(head,o.hair,.138*s,0,.04*s,-.02*s,1.03,.92,1.05);
   sph(head,o.hair,.11*s,0,.10*s,.045*s,1.1,.45,.8);
   if(o.bun)sph(head,o.hair,.065*s,0,.18*s,-.09*s);
-  if(o.pony){const pc=cyl(head,o.hair,.02*s,.02*s,.12*s,0,.04*s,-.15*s);pc.rotation.x=.8;sph(head,o.hair,.06*s,0,-.12*s,-.2*s,.8,2.2,.8);}
+  let ponyParts=null;
+  if(o.pony){const pc=cyl(head,o.hair,.02*s,.02*s,.11*s,0,.06*s,-.1*s);pc.rotation.x=.7;
+    const pb=sph(head,o.hair,.055*s,0,-.04*s,-.13*s,.85,2.0,.85);ponyParts=[pc,pb];}
   sph(head,0x222222,.017*s,-.045*s,.02*s,.119*s);sph(head,0x222222,.017*s,.045*s,.02*s,.119*s);
   sph(head,0xe8a0a0,.01*s,-.07*s,-.03*s,.112*s,1.6,1,.5);sph(head,0xe8a0a0,.01*s,.07*s,-.03*s,.112*s,1.6,1,.5);
   sph(head,0xc05a5a,.013*s,0,-.04*s,.121*s,2.2,.5,.5);sph(head,o.skin,.012*s,0,-.005*s,.128*s,1,1,1.2);
@@ -1297,19 +1299,27 @@ function mkRig(o){
     return {hp,kn,an};
   };
   const A1=arm(1),A2=arm(-1),L1=leg(1),L2=leg(-1);
-  const R={root,hips,torso,chest,head,s:s,floor:0,baseYaw:0,
+  const R={root,hips,torso,chest,head,s:s,floor:0,baseYaw:0,probes:[],shawl:shawlMesh,
     shL:A1.sh,elL:A1.el,shR:A2.sh,elR:A2.el,
     hpL:L1.hp,knL:L1.kn,anL:L1.an,hpR:L2.hp,knR:L2.kn,anR:L2.an};
-  const pr=(par,x,y,z,r,g)=>{const o=new T.Object3D();o.position.set(x*s,y*s,z*s);par.add(o);o.userData.r=r*s;o.userData.g=g;PROBE[g].push(o);return o;};
-  pr(R.anL,0,-.07,.175,0,'toe');pr(R.anL,0,-.07,-.075,0,'heel');
-  pr(R.anR,0,-.07,.175,0,'toe');pr(R.anR,0,-.07,-.075,0,'heel');
-  pr(R.knL,0,0,0,.065,'knee');pr(R.knR,0,0,0,.065,'knee');
-  pr(R.elL,0,-.242,0,.042,'hand');pr(R.elR,0,-.242,0,.042,'hand');
-  pr(R.head,0,.02,0,.14,'head');
-  pr(R.hips,0,-.12,0,0,'seat');
-  pr(R.torso,0,.28,-.15,0,'back');
-  R.own={};
-  ['toe','heel','knee','hand','head','seat','back'].forEach(g=>{R.own[g]=PROBE[g].slice(-(g==='toe'||g==='heel'||g==='knee'||g==='hand'?2:1));});
+  /* 접지점: 몸 표면을 감싸는 작은 구를 관절마다 놓는다. 몸이 어느 방향으로 돌아가도
+     이 구들 중 가장 낮은 점이 매트 윗면에 닿는다 (r = 그 부위 반지름) */
+  const pr=(par,x,y,z,r)=>{const o=new T.Object3D();o.position.set(x*s,y*s,z*s);par.add(o);o.userData.r=r*s;R.probes.push(o);return o;};
+  /* 발: 발바닥 세 곳 */
+  [R.anL,R.anR].forEach(k=>{pr(k,0,-.035,.175,.04);pr(k,0,-.035,.05,.04);pr(k,0,-.035,-.075,.04);});
+  /* 정강이·허벅지: 관절과 중간(양 끝 원통 면까지 덮게) */
+  [R.knL,R.knR].forEach(k=>{pr(k,0,0,0,.07);pr(k,0,-.195,0,.061);pr(k,0,-.39,0,.053);});
+  [R.hpL,R.hpR].forEach(k=>{pr(k,0,0,0,.092);pr(k,0,-.21,0,.083);pr(k,0,-.42,0,.076);});
+  /* 손·아래팔 */
+  [R.elL,R.elR].forEach(k=>{pr(k,0,0,0,.045);pr(k,0,-.121,0,.04);pr(k,0,-.242,0,.036);});
+  /* 위팔 */
+  [R.shL,R.shR].forEach(k=>{pr(k,0,0,0,.048);pr(k,0,-.1275,0,.05);pr(k,0,-.255,0,.045);});
+  /* 머리 */
+  pr(R.head,0,.02,0,.145);
+  /* 골반 */
+  [.075,-.075].forEach(x=>{pr(R.hips,x,-.015,0,.11);});
+  /* 등·배(누운 자세에서 몸통의 뒤·앞면) */
+  pr(R.torso,0,.16,-.112,0);pr(R.torso,0,.4,-.126,0);pr(R.torso,0,.28,.09,0);
   return R;
 }
 const TEACH=mkRig({s:1.1,skin:0xe9c9a3,hair:0x3a2a22,bun:true,top:0xb9a4e0,bot:0xa894d4,shawl:0xe8e0f8,earr:true});
@@ -1331,30 +1341,30 @@ const STUD_MATS=[];
 /* ---- 자세 사전 ---- */
 const PDEF={t:0,s:0,h:0,hy:0,ty:0,rz:0,rt:0,
   aL:{x:2,z:7,e:5},aR:{x:2,z:7,e:5},
-  lL:{x:0,z:2,k:0,f:0},lR:{x:0,z:2,k:0,f:0},g:'feet',ry:0};
+  lL:{x:0,z:2,k:0,f:0},lR:{x:0,z:2,k:0,f:0},ry:0};
 const merge=(a,b)=>{const o={};for(const k in a)o[k]=(a[k]&&typeof a[k]==='object')?merge(a[k],(b&&b[k])||{}):((b&&b[k]!=null)?b[k]:a[k]);for(const k in b)if(!(k in o))o[k]=b[k];return o;};
 const PS={
  mountain:{},
  armsUp:{t:-5,s:-3,h:-9,aL:{x:166,z:9,e:6},aR:{x:166,z:9,e:6}},
- fold:{t:86,s:9,h:12,aL:{x:6,z:4,e:10},aR:{x:6,z:4,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
- halflift:{t:52,s:-16,h:-20,aL:{x:58,z:5,e:10},aR:{x:58,z:5,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
- plank:{cam:{dy:2.2,dz:4.0,ly:.55},t:73,s:-4,h:-24,aL:{x:0,z:4,e:0},aR:{x:0,z:4,e:0},lL:{x:-74,z:2,k:0,f:55},lR:{x:-74,z:2,k:0,f:55},g:'handsFeet'},
- lowpush:{cam:{dy:2.2,dz:4.0,ly:.55},t:82,s:4,h:-10,aL:{x:4,z:5,e:62},aR:{x:4,z:5,e:62},lL:{x:-72,z:2,k:0,f:50},lR:{x:-72,z:2,k:0,f:50},g:'handsFeet'},
- cobra:{cam:{dy:2.3,dz:4.0,ly:.55},t:38,s:-15,h:-28,aL:{x:12,z:8,e:18},aR:{x:12,z:8,e:18},lL:{x:-86,z:3,k:0,f:90},lR:{x:-86,z:3,k:0,f:90},g:'kneesHands'},
- child:{cam:{dy:2.5,dz:4.0,ly:.62},t:94,s:6,h:-4,aL:{x:78,z:9,e:10},aR:{x:78,z:9,e:10},lL:{x:68,z:7,k:150,f:90},lR:{x:68,z:7,k:150,f:90},g:'kneesHands'},
- cat:{cam:{dy:2.4,dz:4.0,ly:.6},t:86,s:13,h:14,aL:{x:0,z:4,e:10},aR:{x:0,z:4,e:10},lL:{x:0,z:3,k:90,f:90},lR:{x:0,z:3,k:90,f:90},g:'kneesHands'},
- cow:{cam:{dy:2.4,dz:4.0,ly:.6},t:84,s:-15,h:-20,aL:{x:0,z:4,e:10},aR:{x:0,z:4,e:10},lL:{x:0,z:3,k:90,f:90},lR:{x:0,z:3,k:90,f:90},g:'kneesHands'},
- downdog:{t:138,s:-8,h:-32,aL:{x:2,z:5,e:0},aR:{x:2,z:5,e:0},lL:{x:-2,z:2,k:3},lR:{x:-2,z:2,k:3},g:'handsFeet'},
- warrior:{t:2,s:-1,h:-1,aL:{x:0,z:86,e:4},aR:{x:0,z:86,e:4},lL:{x:58,z:12,k:52},lR:{x:-50,z:14,k:8,f:75}},
- butterfly:{t:10,s:4,aL:{x:40,z:16,e:52},aR:{x:40,z:16,e:52},lL:{x:55,z:52,k:162,f:75},lR:{x:55,z:52,k:162,f:75},g:'seat'},
- sit:{t:8,s:2,aL:{x:38,z:13,e:68},aR:{x:38,z:13,e:68},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
- neckroll:{t:8,s:2,h:6,hy:16,aL:{x:22,z:26,e:70},aR:{x:22,z:26,e:70},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
- twist:{t:8,s:3,ty:32,aL:{x:30,z:22,e:46},aR:{x:30,z:22,e:46},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75},g:'seat'},
- knees:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:16,aL:{x:120,z:22,e:95},aR:{x:120,z:22,e:95},lL:{x:190,z:12,k:110,f:0},lR:{x:190,z:12,k:110,f:0},g:'back'},
- supine:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-4,aL:{x:0,z:80,e:6},aR:{x:0,z:80,e:6},lL:{x:0,z:9,k:3},lR:{x:0,z:9,k:3},g:'back'},
- suptwist:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-8,ty:-18,aL:{x:0,z:74,e:10},aR:{x:0,z:74,e:10},lL:{x:172,z:-34,k:110},lR:{x:172,z:-28,k:116},g:'back'},
- lotus:{t:6,s:2,aL:{x:14,z:20,e:46},aR:{x:14,z:20,e:46},lL:{x:74,z:56,k:162,f:75},lR:{x:74,z:56,k:162,f:75},g:'seat'},
- tree:{t:0,s:0,aL:{x:175,z:-8,e:6},aR:{x:175,z:-8,e:6},lL:{x:0,z:2,k:0},lR:{x:10,y:60,z:20,k:120,f:20},g:'feet'}
+ fold:{t:86,s:9,h:12,aL:{x:4,z:4,e:10},aR:{x:4,z:4,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
+ halflift:{t:52,s:-16,h:-20,aL:{x:16,z:5,e:10},aR:{x:16,z:5,e:10},lL:{x:-2,z:2,k:2},lR:{x:-2,z:2,k:2}},
+ plank:{cam:{dy:2.2,dz:4.0,ly:.45},rt:72,t:0,s:-2,h:-8,aL:{x:72,z:5,e:2},aR:{x:72,z:5,e:2},lL:{x:0,z:2,k:0,f:70},lR:{x:0,z:2,k:0,f:70}},
+ lowpush:{cam:{dy:2.2,dz:4.0,ly:.45},rt:81,t:0,s:2,h:-2,aL:{x:81,z:6,e:68},aR:{x:81,z:6,e:68},lL:{x:0,z:2,k:0,f:76},lR:{x:0,z:2,k:0,f:76}},
+ cobra:{cam:{dy:2.3,dz:4.0,ly:.5},rt:88,t:-46,s:-10,h:-20,aL:{x:88,z:8,e:16},aR:{x:88,z:8,e:16},lL:{x:0,z:3,k:0,f:84},lR:{x:0,z:3,k:0,f:84}},
+ child:{cam:{dy:2.5,dz:4.0,ly:.55},t:95,s:6,h:-6,aL:{x:-50,z:6,e:8},aR:{x:-50,z:6,e:8},lL:{x:75,z:7,k:145,f:-60},lR:{x:75,z:7,k:145,f:-60}},
+ cat:{cam:{dy:2.4,dz:4.0,ly:.5},t:86,s:14,h:16,aL:{x:0,z:4,e:6},aR:{x:0,z:4,e:6},lL:{x:0,z:3,k:92,f:88},lR:{x:0,z:3,k:92,f:88}},
+ cow:{cam:{dy:2.4,dz:4.0,ly:.5},t:78,s:-18,h:-22,aL:{x:0,z:4,e:6},aR:{x:0,z:4,e:6},lL:{x:0,z:3,k:92,f:88},lR:{x:0,z:3,k:92,f:88}},
+ downdog:{t:138,s:-8,h:-32,aL:{x:2,z:5,e:0},aR:{x:2,z:5,e:0},lL:{x:-2,z:2,k:3},lR:{x:-2,z:2,k:3}},
+ warrior:{t:2,s:-1,h:-1,aL:{x:0,z:86,e:4},aR:{x:0,z:86,e:4},lL:{x:45,z:8,k:45,f:0},lR:{x:-32,z:14,k:0,f:0}},
+ butterfly:{t:10,s:4,aL:{x:40,z:16,e:52},aR:{x:40,z:16,e:52},lL:{x:55,z:52,k:162,f:75},lR:{x:55,z:52,k:162,f:75}},
+ sit:{t:8,s:2,aL:{x:38,z:13,e:68},aR:{x:38,z:13,e:68},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75}},
+ neckroll:{t:8,s:2,h:6,hy:16,aL:{x:22,z:26,e:70},aR:{x:22,z:26,e:70},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75}},
+ twist:{t:8,s:3,ty:32,aL:{x:30,z:22,e:46},aR:{x:30,z:22,e:46},lL:{x:70,z:42,k:162,f:75},lR:{x:70,z:42,k:162,f:75}},
+ knees:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:16,aL:{x:120,z:22,e:95},aR:{x:120,z:22,e:95},lL:{x:190,z:12,k:110,f:0},lR:{x:190,z:12,k:110,f:0}},
+ supine:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-4,aL:{x:0,z:80,e:6},aR:{x:0,z:80,e:6},lL:{x:0,z:9,k:3},lR:{x:0,z:9,k:3}},
+ suptwist:{cam:{dy:3.4,dz:3.0,ly:.35},rt:-90,ry:0,h:-8,ty:-18,aL:{x:0,z:74,e:10},aR:{x:0,z:74,e:10},lL:{x:172,z:-34,k:110},lR:{x:172,z:-28,k:116}},
+ lotus:{t:6,s:2,aL:{x:14,z:20,e:46},aR:{x:14,z:20,e:46},lL:{x:74,z:56,k:162,f:75},lR:{x:74,z:56,k:162,f:75}},
+ tree:{t:0,s:0,aL:{x:175,z:-8,e:6},aR:{x:175,z:-8,e:6},lL:{x:0,z:2,k:0},lR:{x:10,y:60,z:20,k:120,f:20}}
 };
 function poseObj(k){return merge(PDEF,PS[k]||{});}
 function flatPose(p){
@@ -1363,6 +1373,17 @@ function flatPose(p){
   ['lL','lR'].forEach(a=>{o[a+'x']=(p[a]||{}).x||0;o[a+'z']=(p[a]||{}).z||0;o[a+'k']=(p[a]||{}).k||0;o[a+'f']=(p[a]||{}).f||0;o[a+'y']=(p[a]||{}).y||0;});
   o.g=p.g||'feet';return o;
 }
+/* 한쪽씩 하는 자세를 반대쪽으로 뒤집는다: 좌우 팔다리를 맞바꾸고, 몸통·고개·발끝의 좌우 회전과
+   카메라 좌우 오프셋의 부호를 뒤집는다. 앞뒤 기울기(t·s·h·rt)는 그대로 둔다 */
+function mirrorPose(p){
+  const q=Object.assign({},p);
+  q.aL=Object.assign({},p.aR);q.aR=Object.assign({},p.aL);
+  q.lL=Object.assign({},p.lR);q.lR=Object.assign({},p.lL);
+  ['ty','ry','rz','hy'].forEach(k=>q[k]=-(p[k]||0));
+  if(p.cam){q.cam=Object.assign({},p.cam);q.cam.dx=-(p.cam.dx||0);q.cam.lx=-(p.cam.lx||0);}
+  return q;
+}
+function stepFlat(st){const p=poseObj(st.p);return flatPose(st.mir?mirrorPose(p):p);}
 function lerpFlat(cur,tgt,k){for(const key in tgt){if(typeof tgt[key]==='number'){if(cur[key]==null)cur[key]=tgt[key];else cur[key]+=(tgt[key]-cur[key])*k;}else cur[key]=tgt[key];}}
 function applyFlat(R,p,t){
   const s=R.s,phi=(p.t+p.s)*D2R;
@@ -1380,16 +1401,15 @@ function applyFlat(R,p,t){
   });
   const b=1+.012*Math.sin(t*1.55);
   R.chest.scale.set(b,1+(b-1)*1.7,b);
+  /* 누우면(rt가 커지면) 숄이 몸 앞뒤 방향으로 납작해져 매트 밑으로 파고들지 않는다 */
+  if(R.shawl){const fl=Math.min(1,Math.abs(p.rt||0)/70);R.shawl.scale.z=.82*(1-.62*fl);}
 }
-const GSET={
- feet:['toe','heel'],seat:['seat'],knees:['knee','toe'],handsFeet:['hand','toe','heel'],
- kneesHands:['knee','hand','head','toe'],back:['back','seat','head','heel'],all:['toe','heel','knee','hand','head','seat','back']
-};
-function groundRig(R,g,t){
-  const set=GSET[g]||GSET.feet;
+/* 자세마다 접지 부위를 골라 잡으면, 그 부위 밖의 몸(앉은 자세의 정강이·발, 누운 자세의 등)이
+   매트 밑으로 가라앉는다. 그래서 자세와 상관없이 접지점 전체의 가장 낮은 곳을 매트 윗면에 맞춘다. */
+function groundRig(R,t){
   R.root.position.y=0;
   let min=1e9;
-  set.forEach(k=>R.own[k].forEach(o=>{o.getWorldPosition(V3);const y=V3.y-o.userData.r;if(y<min)min=y;}));
+  R.probes.forEach(o=>{o.getWorldPosition(V3);const y=V3.y-o.userData.r;if(y<min)min=y;});
   const target=(R.floor||0)-min;
   if(R.lift==null||t==null)R.lift=target;
   else R.lift+=(target-R.lift)*(1-Math.exp(-t*7));
@@ -1401,7 +1421,7 @@ function setFig(R,pos,yaw,floor,poseKey,instant){
   R.target=flatPose(poseObj(poseKey));
   if(instant||!R.cur){R.cur=R.target;R.lift=null;}
   R.idlePose=poseKey;
-  applyFlat(R,R.cur,R.t||0);groundRig(R,R.cur.g,null);
+  applyFlat(R,R.cur,R.t||0);groundRig(R,null);
 }
 /* 루틴 시작 직전 상태를 통째로 찍어 두었다가 종료 때 그대로 되돌린다 */
 const JN=['hips','torso','chest','head','shL','elL','shR','elR','hpL','knL','anL','hpR','knR','anR'];
@@ -1471,7 +1491,7 @@ const ROUTINES=[
     a:'천천히 일어나 양발로 서요. 방금 지나온 호흡을 그대로 느껴 봐요.',
     b:'수고했어요. 오늘 몸이 어땠는지 한 단어로 떠올려 봐요.'}
   ]},
- {id:'hatha',emoji:'🌊',name:'하타 이완 플로우',sub:'어깨·골반',len:'약 4분',
+ {id:'hatha',emoji:'🌊',name:'하타 이완 플로우',sub:'어깨·골반',len:'약 5분',
   desc:'굳은 어깨와 골반을 천천히 풀어 주는 순서. 자주 반복해도 좋아요.',
   steps:[
    {p:'neckroll',n:'앉아서 어깨 풀기',s:32,br:'들이쉬며 어깨를 올리고',
@@ -1486,15 +1506,21 @@ const ROUTINES=[
    {p:'downdog',n:'아래 개 자세',s:32,br:'숨을 길게 내쉬며',
     a:'손바닥을 밀어 엉덩이를 높이 올려요. 등이 일직선이 되도록 무릎을 조금 굽혀도 돼요.',
     b:'발뒤꿈치를 바닥으로 밀어 내려 종아리를 더 길게 해요.'},
-   {p:'warrior',n:'전사 자세',s:34,br:'힘찬 호흡',
-    a:'양발을 넓게 벌리고 앞발 무릎을 굽혀요. 두 팔을 옆으로 벌려 시선은 앞쪽 손끝에 둬요.',
+   {p:'warrior',n:'전사 자세 · 한쪽',s:34,br:'힘찬 호흡',
+    a:'양발을 넓게 벌리고 앞쪽 무릎을 굽혀요. 두 팔을 옆으로 벌려 시선은 앞쪽 손끝에 둬요.',
     b:'무릎이 발목보다 앞으로 넘어가지 않게 해요.'},
+   {p:'warrior',mir:true,n:'전사 자세 · 반대쪽',s:32,br:'힘찬 호흡',
+    a:'이번에는 반대쪽 다리를 앞으로 보내 똑같이 서 봐요. 두 팔은 그대로 옆으로 넓게 펴요.',
+    b:'양쪽을 번갈아 해야 골반이 한쪽으로만 쓰이지 않아요.'},
    {p:'butterfly',n:'나비 자세',s:38,br:'내쉬며 무릎을 내려',
     a:'양발 바닥을 맞대고 무릎을 옆으로 열어요. 등을 길게 펴고 숨을 내쉬며 무릎을 조금씩 내려요.',
     b:'반드시 무릎이 바닥에 닿아야 하는 건 아니에요.'},
-   {p:'twist',n:'앉아서 비틀기',s:34,br:'내쉬며 돌아가고',
+   {p:'twist',n:'앉아서 비틀기 · 한쪽',s:34,br:'내쉬며 돌아가고',
     a:'숨을 내쉬며 상체를 한 쪽으로 돌려 보세요. 손은 무릎 바깥쪽에 가볍게 둬요.',
     b:'더 돌리려고 힘을 쓰지 말고, 호흡을 따라 천천히 돌아가요.'},
+   {p:'twist',mir:true,n:'앉아서 비틀기 · 반대쪽',s:32,br:'내쉬며 돌아가고',
+    a:'이번에는 반대쪽으로 천천히 돌아가요. 손은 반대쪽 무릎 바깥에 가볍게 두고요.',
+    b:'양쪽을 똑같이 돌려야 허리가 한쪽으로만 굳지 않아요.'},
    {p:'supine',n:'누워서 쉬기',s:34,br:'자연스러운 호흡',
     a:'등을 대고 누워 손바닥을 위로 둬요. 발끝은 자연스럽게 벌려요.',
     b:'온몸의 힘을 툭 내려놓고, 숨이 들어오고 나가는 것만 느껴요.'}
@@ -1514,10 +1540,13 @@ const ROUTINES=[
    {p:'knees',n:'무릎 가슴으로',s:44,br:'내쉬며 허리를 내려',
     a:'누워서 무릎을 가슴으로 끌어안아요. 팔로 무릎을 감싸 주세요.',
     b:'숨을 내쉬며 허리를 조금 더 매트에 붙여 봐요.'},
-   {p:'suptwist',n:'누워 비틀기',s:44,br:'내쉬며 무릎을 한 쪽으로',
+   {p:'suptwist',n:'누워 비틀기 · 한쪽',s:38,br:'내쉬며 무릎을 한 쪽으로',
     a:'무릎을 한 쪽으로 천천히 넘겨 누워요. 어깨는 바닥에 편하게 두고 고개는 반대 쪽으로 돌려요.',
     b:'무릎이 바닥에 닿지 않아도 괜찮아요. 무리하지 말아요.'},
-   {p:'supine',n:'누워서 쉬기',s:56,br:'자연스러운 호흡',
+   {p:'suptwist',mir:true,n:'누워 비틀기 · 반대쪽',s:38,br:'내쉬며 무릎을 반대쪽으로',
+    a:'이번에는 무릎을 반대쪽으로 넘겨요. 어깨는 그대로 바닥에 두고 고개만 반대로 돌려요.',
+    b:'허리가 편한 쪽까지만 넘겨도 충분해요.'},
+   {p:'supine',n:'누워서 쉬기',s:48,br:'자연스러운 호흡',
     a:'다시 등을 대고 누워 온몸을 늘어뜨려요. 아래턱에 힘을 빼고, 숨을 두세 번 더 길게 쉬어요.',
     b:'오늘 수고했어요. 이제 당신의 밤으로 천천히 돌아가요.'}
   ]}
@@ -1526,6 +1555,39 @@ const ROUTINES=[
 /* ---- 하단 자막 바 ---- */
 const ysub=$('#ysub'),elR=$('#ysR'),elName=$('#ysName'),elLine=$('#ysLine'),elProg=$('#ysProg'),
       elTime=$('#ysTime'),elBreath=$('#ysBreath'),elGuide=$('#ysGuide'),elBar=$('#ysBar'),elPause=$('#ysPause');
+
+/* ---- 음성 가이드: 한국어 여성 음성을 골라 쓴다 ----
+   iOS는 목록 첫 번째로 남성·로봇 음성(Eddy, Grandpa, Minsu …)을 주기도 해서
+   이름으로 걸러 여성 음성(Yuna·유나·Sora·Narae·SunHi·Google 한국의 …)을 먼저 고른다. */
+const V_BAD=/(eddy|reed|grandpa|grandma|rocko|sandy|shelley|flo|jacques|minsu|jinho|jinsu|junho|hyun|seong|dohyun|male|man voice|남성|robot|novelty)/i;
+const V_GOOD=/(yuna|유나|sora|소라|narae|나래|sunhi|선희|heami|해미|jiwoo|지우|soyeon|소연|hyeri|혜리|jimin|지민|google\s*(한국|korean)|(한국|korean)\s*google|female|여성)/i;
+let koVoice=null;
+function koScore(v){
+  const n=(v.name||'')+' '+(v.voiceURI||'');
+  let sc=0;
+  if(V_GOOD.test(n))sc+=120;
+  if(V_BAD.test(n))sc-=300;
+  if(/^ko[-_]KR/i.test(v.lang||''))sc+=12;
+  if(/natural|neural|premium|enhanced/i.test(n))sc+=25;
+  if(v.localService===false)sc+=6;
+  return sc;
+}
+function pickKoVoice(){
+  let vs=[];
+  try{vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];}catch(e){vs=[];}
+  const ko=vs.filter(v=>/^ko([-_]|$)/i.test(v.lang||'')||/korean|한국/i.test((v.name||'')+' '+(v.lang||'')));
+  if(!ko.length)return null;
+  ko.sort((a,b)=>koScore(b)-koScore(a));
+  return ko[0]||null;
+}
+function refreshKoVoice(){koVoice=pickKoVoice();}
+try{
+  if(window.speechSynthesis){
+    refreshKoVoice();
+    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',refreshKoVoice);
+    else speechSynthesis.onvoiceschanged=refreshKoVoice;
+  }
+}catch(e){}
 
 YOR={
   routines:ROUTINES,active:false,paused:false,ri:0,si:0,el:0,cur:null,tgt:null,
@@ -1540,11 +1602,11 @@ YOR={
     this.saved={px,pz,yaw,pitch,eyeY,fov:cam.fov,pos:cam.position.clone(),quat:cam.quaternion.clone()};
     this.snap={TEACH:snapRig(TEACH),HAYUN:snapRig(HAYUN)};
     const st=R.steps[0];
-    this.cur=flatPose(poseObj(st.p));this.tgt=Object.assign({},this.cur);
+    this.cur=stepFlat(st);this.tgt=Object.assign({},this.cur);
     RIGS.forEach((R2,k)=>{
       R2.baseYaw=0;R2.floor=MATY;R2.lift=null;R2.cur=Object.assign({},this.cur);R2.target=this.tgt;
       R2.root.position.x=R2.spot.x;R2.root.position.z=R2.spot.z;
-      applyFlat(R2,R2.cur,0);groundRig(R2,R2.cur.g,null);
+      applyFlat(R2,R2.cur,0);groundRig(R2,null);
     });
     STUD_MATS.forEach(m=>m.visible=true);
     RIGS.forEach(R2=>{R2.root.visible=true;});
@@ -1565,9 +1627,10 @@ YOR={
     if(!soundOn||!txt)return;
     try{
       if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return;
+      if(!koVoice)refreshKoVoice();
       const u=new SpeechSynthesisUtterance(txt);
-      u.lang='ko-KR';u.rate=.86;u.pitch=1;u.volume=.95;
-      try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^ko/i.test(v.lang||''));if(vs.length)u.voice=vs[0];}catch(e){}
+      u.lang='ko-KR';u.rate=.94;u.pitch=1.04;u.volume=.95;
+      if(koVoice)u.voice=koVoice;
       speechSynthesis.cancel();speechSynthesis.speak(u);
     }catch(e){}
   },
@@ -1586,7 +1649,7 @@ YOR={
     if(i>=R.steps.length){this.stop(true);return;}
     this.si=i;this.el=0;this.said2=false;this.shown=-1;
     const st=R.steps[i];
-    this.tgt=flatPose(poseObj(st.p));this._st=null;
+    this.tgt=stepFlat(st);this._st=null;
     RIGS.forEach(R2=>{R2.target=this.tgt;});
     elName.textContent=st.n;elProg.textContent=(i+1)+' / '+R.steps.length;
     elLine.textContent='';elBar.style.width='0%';
@@ -1597,7 +1660,7 @@ YOR={
   settle(){
     if(!this.tgt)return;
     this.cur=Object.assign({},this.tgt);
-    RIGS.forEach(R2=>{R2.cur=Object.assign({},this.tgt);R2.target=this.tgt;R2.lift=null;applyFlat(R2,R2.cur,0);groundRig(R2,R2.cur.g,null);});
+    RIGS.forEach(R2=>{R2.cur=Object.assign({},this.tgt);R2.target=this.tgt;R2.lift=null;applyFlat(R2,R2.cur,0);groundRig(R2,null);});
   },
   stop(done){
     if(!this.active)return;
@@ -1628,14 +1691,14 @@ YOR={
       this.el+=dt;
       if(this.el>=st.s){this.stepTo(this.si+1);return;}
     }
-    if(this._st!==st){this._st=st;this.tgt=flatPose(poseObj(st.p));RIGS.forEach(R2=>{R2.target=this.tgt;});elName.textContent=st.n;elProg.textContent=(this.si+1)+' / '+R.steps.length;}
+    if(this._st!==st){this._st=st;this.tgt=stepFlat(st);RIGS.forEach(R2=>{R2.target=this.tgt;});elName.textContent=st.n;elProg.textContent=(this.si+1)+' / '+R.steps.length;}
     const k=1-Math.exp(-dt*3.2),k2=1-Math.exp(-dt*1.9);
     if(this.cur)lerpFlat(this.cur,this.tgt,k);
     RIGS.forEach((R2,i)=>{
       if(!R2.cur)return;
       lerpFlat(R2.cur,this.cur,i?k2:k);
       applyFlat(R2,R2.cur,t+(i?.7:0));
-      groundRig(R2,R2.cur.g,dt);
+      groundRig(R2,dt);
     });
     const rem=Math.max(0,Math.ceil(st.s-this.el));
     elTime.textContent=(rem>=60?Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0'):'00:'+String(rem).padStart(2,'0'));
@@ -3009,7 +3072,7 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{try{window.scrollTo(0,
 <script src="oracle.js?v=202612110945" defer></script>
 <script>
 (function(){
-  var V="202612110945";
+  var V="202612132030";
   try{
     fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(j){
       if(!j||!j.v||j.v===V)return;
